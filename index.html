@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReGame SI Prototype</title>
+<meta name="claude:search" content="ReGame SI is a student prototype that reviews video game design for healthy play. Type a game name from its built-in library to get a Healthy Design Score, see healthier redesign ideas, and play a short learning game with science, budgeting and teamwork missions.">
+<style>
+:root{
+  --bg:#f6f5f0; --surface:#ffffff; --surface-2:#f0eee6; --ink:#1d1f24; --muted:#5d6270;
+  --line:#dedbd0; --accent:#2f6fde; --accent-ink:#ffffff; --good:#1f8a5b; --good-bg:#e3f4ec;
+  --warn:#b8690b; --warn-bg:#fdf0dc; --bad:#c23b3b; --bad-bg:#fbe6e6; --chip:#e8eefb;
+  --radius:14px; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171b; --surface:#1e2127; --surface-2:#262a31; --ink:#eceef2; --muted:#a0a6b3;
+    --line:#333842; --accent:#6c9cf5; --accent-ink:#0d1220; --good:#4fc28f; --good-bg:#17332a;
+    --warn:#f0a948; --warn-bg:#3a2b16; --bad:#f07171; --bad-bg:#3b1e1e; --chip:#26324a;
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171b; --surface:#1e2127; --surface-2:#262a31; --ink:#eceef2; --muted:#a0a6b3;
+  --line:#333842; --accent:#6c9cf5; --accent-ink:#0d1220; --good:#4fc28f; --good-bg:#17332a;
+  --warn:#f0a948; --warn-bg:#3a2b16; --bad:#f07171; --bad-bg:#3b1e1e; --chip:#26324a;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+.brand{display:flex;gap:16px;align-items:center}
+.logo{flex:none;width:96px;height:72px;border-radius:16px;background:#1f8a5b;display:grid;place-items:center}
+.logo svg{width:80px;height:49px;display:block}
+.logo .scr{animation:glow 1.6s steps(2) infinite}
+@keyframes glow{50%{opacity:.55}}
+@media (prefers-reduced-motion: reduce){.logo .scr{animation:none}}
+@media (max-width:480px){.logo{width:76px;height:56px}.logo svg{width:62px;height:38px}}
+header h1{margin:0;font-size:28px;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--muted)}
+.tagline{font-weight:600;color:var(--ink)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0 18px;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font:inherit;color:var(--muted);cursor:pointer;font-weight:600}
+nav button[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+nav .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface-2);font-size:12px;margin-right:6px}
+nav button[aria-selected="true"] .num{background:var(--accent);color:var(--accent-ink)}
+section{display:none}
+section.active{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
+h2{font-size:21px;margin:0 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+label{font-weight:600;display:block;margin:12px 0 6px}
+input[type=text],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:140px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:6px 10px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 10px;font-size:13px;margin:2px 4px 2px 0}
+.qgrid{display:grid;gap:8px;margin-top:6px}
+.q{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--surface-2);border-radius:10px;padding:8px 12px;flex-wrap:wrap}
+.q span{flex:1 1 260px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--surface);color:var(--muted);padding:5px 10px;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.score{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.dial{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:700}
+.bd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 6px}
+@media (max-width:620px){.bd{grid-template-columns:minmax(0,1fr)}}
+.bd>div{border-radius:12px;padding:12px 14px}
+.bd .neg{background:var(--bad-bg)}
+.bd .pos{background:var(--good-bg)}
+.bd h3{font-size:15px;margin:0 0 8px}
+.bd ul{list-style:none;margin:0;padding:0}
+.bd li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+.bd li:first-child{border-top:0}
+.bd .pts{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bd .neg .pts{color:var(--bad)} .bd .pos .pts{color:var(--good)}
+.bd .none{color:var(--muted);font-size:14px}
+.math{font-size:15px;background:var(--surface-2);border-radius:10px;padding:10px 14px;font-variant-numeric:tabular-nums}
+.ac{position:relative}
+.ac-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);max-height:320px;overflow-y:auto}
+.ac-list li{padding:10px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.ac-list li[aria-selected="true"],.ac-list li:hover{background:var(--chip)}
+.ac-list .g{color:var(--muted);font-size:13px;text-align:right}
+.ac-list .empty-row{cursor:default;color:var(--muted)}
+.ac-list .empty-row:hover{background:none}
+.ac-list mark{background:none;color:inherit;font-weight:700}
+.finding{border-left:4px solid var(--line);padding:10px 14px;border-radius:8px;background:var(--surface-2);margin:10px 0}
+.finding.flag{border-color:var(--bad);background:var(--bad-bg)}
+.finding.watch{border-color:var(--warn);background:var(--warn-bg)}
+.finding.ok{border-color:var(--good);background:var(--good-bg)}
+.finding .tag{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.map{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch;margin:12px 0}
+.map>div{border-radius:10px;padding:10px 12px}
+.map .from{background:var(--bad-bg)}
+.map .to{background:var(--good-bg)}
+.map .arrow{display:grid;place-items:center;color:var(--muted);font-size:20px}
+@media (max-width:620px){.map{grid-template-columns:1fr}.map .arrow{transform:rotate(90deg)}}
+ul.tight{margin:6px 0;padding-left:20px}
+.notice{font-size:14px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+/* game */
+.missions{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.mission{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface-2)}
+.mission.done{border-color:var(--good)}
+.mission .skill{font-size:13px;color:var(--muted)}
+.progress{display:flex;gap:6px;margin:8px 0 14px}
+.progress i{flex:1;height:8px;border-radius:4px;background:var(--surface-2)}
+.progress i.on{background:var(--accent)}
+.choices{display:grid;gap:8px;margin:12px 0}
+.choice{text-align:left;font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.choice.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.choice.right{border-color:var(--good);background:var(--good-bg)}
+.hint{background:var(--warn-bg);border-radius:10px;padding:10px 12px;margin:8px 0}
+.feedback{border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--good-bg)}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.item.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.budget{font-weight:700;font-size:18px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--good-bg);border-radius:999px;padding:4px 12px;margin:3px;font-size:14px;font-weight:600}
+.stop{text-align:center;padding:26px 16px}
+.stop .big{font-size:44px}
+.flow{display:grid;gap:8px;counter-reset:s}
+.flow div{background:var(--surface-2);border-radius:10px;padding:10px 12px 10px 44px;position:relative}
+.flow div::before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="brand">
+    <div id="logo" class="logo" role="img" aria-label="Pixel art of two boys playing handheld game consoles"></div>
+    <div>
+    <h1>ReGame SI</h1>
+    <p>Analyze a game's design, redesign it to be healthier, and turn play into learning.</p>
+    <p class="tagline">We don't want kids to stop playing games. We want games that help them grow.</p>
+    </div>
+  </header>
+
+  <nav role="tablist">
+    <button role="tab" data-tab="analyze" aria-selected="true"><span class="num">1</span>Analyzer</button>
+    <button role="tab" data-tab="redesign" aria-selected="false"><span class="num">2</span>Redesign Engine</button>
+    <button role="tab" data-tab="learn" aria-selected="false"><span class="num">3</span>Learning Engine</button>
+    <button role="tab" data-tab="about" aria-selected="false"><span class="num">i</span>How it works</button>
+  </nav>
+
+  <!-- ============ 1. ANALYZER ============ -->
+  <section id="analyze" class="active">
+    <div class="card">
+      <h2>SI Game-Mechanic Analyzer</h2>
+      <p class="muted">Type the name of any game. ReGame SI uses its built-in knowledge of how the game works and checks it for design patterns that can push players to keep playing. It looks at the <b>game's design only</b>: it does not diagnose players or call any game "addictive".</p>
+      <label for="gname">Game name</label>
+      <div class="ac">
+        <input id="gname" type="text" placeholder="Start typing, e.g. Minecraft, Fortnite, Candy Crush" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acList">
+        <ul id="acList" class="ac-list" role="listbox" hidden></ul>
+      </div>
+      <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">See all <span id="libCount"></span> games ReGame SI knows</summary><div id="quickPicks" style="margin-top:8px"></div></details>
+      <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">Your own game, or one that's not well known? Add a description (optional)</summary>
+        <textarea id="gdesc" style="margin-top:8px" placeholder="What does the player do? How do they earn rewards? Does the game ever end?"></textarea>
+      </details>
+      <p class="small muted" id="aiStatus" style="margin:10px 0 0"></p>
+
+      <div class="row" style="margin-top:16px">
+        <button class="btn primary" id="runAnalyze">Analyze game</button>
+        <button class="btn" id="clearAnalyze">Clear</button>
+      </div>
+    </div>
+    <div id="analysisOut"></div>
+  </section>
+
+  <!-- ============ 2. REDESIGN ============ -->
+  <section id="redesign">
+    <div id="redesignOut"><div class="card empty">Run the Analyzer first. The Redesign Engine turns each flagged mechanic into a healthier one.</div></div>
+  </section>
+
+  <!-- ============ 3. LEARNING ENGINE / PLAY ============ -->
+  <section id="learn">
+    <div class="card">
+      <h2>Intelligent Learning Engine: <span id="gameTitle">Eco Town Rescue</span></h2>
+      <p class="muted">A playable redesigned game. It has three short missions, each with a clear ending. You get hints instead of answers, the difficulty adjusts to how you're doing, and badges come from skills, not from hours played.</p>
+      <div id="setup">
+        <label for="age">Player age group</label>
+        <select id="age" style="max-width:260px">
+          <option value="0">Ages 6–8</option>
+          <option value="1" selected>Ages 9–11</option>
+          <option value="2">Ages 12–14</option>
+        </select>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="startGame">Start the game</button></div>
+        <p class="notice" style="margin-top:14px">No sign-in, no names, and nothing is saved or sent anywhere. Progress lives only on this page and resets when you close it.</p>
+      </div>
+    </div>
+    <div id="game"></div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section id="about">
+    <div class="card">
+      <h2>How the three modules work together</h2>
+      <div class="flow">
+        <div><b>Name a game.</b> Type any game name into the Analyzer. It already knows how popular games work, so there are no questions to answer.</div>
+        <div><b>Analyze.</b> The Analyzer looks for 8 patterns: endless play, artificial urgency, rewards for time not skill, unpredictable rewards, spending pressure, social pressure, repetitive tasks, and pressure to come back.</div>
+        <div><b>Redesign.</b> The Redesign Engine swaps each flagged mechanic for a healthier one: short missions, skill-based achievements, self-paced challenges, teamwork.</div>
+        <div><b>Add learning.</b> The Learning Engine adds reasoning, science, money skills and teamwork, with hints and difficulty that adapts.</div>
+        <div><b>Review.</b> Human designers, adult mentors and young testers check, play and improve the result.</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Safety and responsible AI</h3>
+      <ul class="tight">
+        <li>No personal information is collected, and nothing is needed to play.</li>
+        <li>Games have clear goals and natural stopping points, with no streaks, timers or pushy notifications.</li>
+        <li>Breaks and offline activities are encouraged.</li>
+        <li>The tool reviews design features. It does not diagnose gaming disorder or make medical claims.</li>
+        <li>AI-generated content is reviewed by adults and checked against reliable sources.</li>
+      </ul>
+      <p class="notice">About this prototype: the Analyzer uses a built-in library of games. Most descriptions come from the team's benchmark file, paraphrased from sources such as Wikipedia, and each result links to its source. Games are rated with our classification framework. Nothing is looked up online. For a game that isn't in the library, it uses keyword rules on a description you add. Its results should always be checked by a person.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---------------- Pixel logo: two boys playing handheld consoles ---------------- */
+{
+  // Two boys side by side, each holding his own console
+  const BOY = [
+    '..HHHHHHHH..',
+    '.HHHHHHHHHH.',
+    '.HHSSSSSSHH.',
+    '.HSSSSSSSSH.',
+    '.SSESSSSESS.',
+    '.SSSSSSSSSS.',
+    '..SSSMMSSS..',
+    '...SSSSSS...',
+    '.TTTTTTTTTT.',
+    'TTCCCCCCCCTT',
+    'TSCGWGGGGCST',
+    'TSCGGGGGGCST',
+    '.SCBCCCCDCS.',
+    '.PPPPPPPPPP.',
+    '.PPPP..PPPP.',
+    '.OOO....OOO.',
+  ];
+  const BOY2 = BOY.map((r, y) => (y === 0 ? '.K.KKKKKK.K.' : r.replace(/H/g,'K').replace(/T/g,'Y').replace(/C/g,'V')));
+  const ART = BOY.map((r, y) => r + '..' + BOY2[y]);
+  const PAL = { H:'#4a2a16', K:'#1d1f24', S:'#f2c29b', E:'#1d1f24', M:'#c0605a', T:'#2f6fde', Y:'#f08a24',
+                C:'#e04848', V:'#7a5af5', G:'#6fdc8c', W:'#d9ffe3', B:'#ffd84a', D:'#ffffff', P:'#283c63', O:'#1d1f24' };
+  let rects = '';
+  ART.forEach((row, y) => [...row].forEach((ch, x) => {
+    if(PAL[ch]) rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[ch]}"${'GW'.includes(ch) ? ' class="scr"' : ''}/>`;
+  }));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 16" shape-rendering="crispEdges">${rects}</svg>`;
+  document.getElementById('logo').innerHTML = svg;
+  const icon = document.createElement('link'); icon.rel = 'icon'; icon.type = 'image/svg+xml';
+  icon.href = 'data:image/svg+xml,' + encodeURIComponent(svg.replace(/ class="scr"/g, ''));
+  document.head.appendChild(icon);
+}
+
+/* ---------------- Tabs ---------------- */
+const tabs = document.querySelectorAll('nav button');
+function showTab(id){
+  tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('active', s.id === id));
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+tabs.forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+/* ---------------- Classification framework ---------------- */
+const MECHANICS = [
+  { id:'endless', name:'Endless play',
+    why:'With no clear finish line, there is never a natural moment to stop.',
+    re:/endless|infinite|never[- ]ends?|no end|unlimited levels|forever|procedural(ly)? generated levels|keeps? getting harder|high[- ]?score/i,
+    redesign:{ to:'Short missions with clear endings',
+      rules: g => [`Split ${g} into chapters of 3–5 missions, each about 10–15 minutes long.`,
+                   `Every chapter ends with a story wrap-up and a "great place to stop" screen.`,
+                   `The whole game has a real ending that players can finish.`] } },
+  { id:'urgency', name:'Artificial urgency',
+    why:'Countdowns and limited-time events make players feel they have to play right now.',
+    re:/timers?|countdown|limited[- ]time|expires?|hurry|only today|event ends|energy (bar|refill|regenerates)|wait \d+ ?(min|minutes|hours)|before it'?s gone/i,
+    redesign:{ to:'Self-paced challenges',
+      rules: g => [`Remove countdowns and expiring events from ${g}.`,
+                   `Content stays available until the player is ready.`,
+                   `Players can pause anywhere without losing progress.`] } },
+  { id:'time', name:'Rewards for time, not skill',
+    why:'When rewards depend on how long you play, staying online matters more than learning or getting better.',
+    re:/play(ing)? longer|time played|the more you play|hours played|play ?time|xp for playing|level up by playing|rewards? for (playing|logging)|how long you (play|keep)/i,
+    redesign:{ to:'Recognition for learning and achievement',
+      rules: g => [`Badges in ${g} celebrate skills like "Budget Boss" or "Science Sleuth", never hours played.`,
+                   `Progress comes from solving challenges, so a short, focused session counts as much as a long one.`,
+                   `Show personal-best progress instead of time-based rewards.`] } },
+  { id:'random', name:'Unpredictable rewards',
+    why:'Random prizes (loot boxes, spins, mystery chests) push players to "try just one more time".',
+    re:/loot|random|chests?|gacha|spin|wheel|mystery|rare drops?|lucky|chance|surprise rewards?|card packs?|rng/i,
+    redesign:{ to:'Skill-based achievements',
+      rules: g => [`Replace random chests in ${g} with rewards players earn by learning a skill or solving a challenge.`,
+                   `Every reward is shown up front, so players know exactly what they're working toward.`,
+                   `No chance-based items.`] } },
+  { id:'spending', name:'Spending pressure',
+    why:'Shops, special offers and paid shortcuts push players to spend real money to keep up or keep going.',
+    re:/buy|bought|purchases?|in-?app|premium currency|pay[- ]to[- ]win|real money|battle pass|season pass|vip|subscription|robux|v-?bucks|gems? to (skip|speed)|microtransactions?|special offers?|item shop/i,
+    redesign:{ to:'Fair, earn-it-by-playing design',
+      rules: g => [`Everything in ${g} can be earned by playing. Nothing is pay-to-win.`,
+                   `Any optional purchase is one-time, priced in real money (no gems or coins), and needs a parent's approval.`,
+                   `No flash sales, "special offer" pop-ups, or offers right after losing.`] } },
+  { id:'social', name:'Social pressure',
+    why:'Rankings, comparisons and team obligations can make players feel they will fall behind or let friends down.',
+    re:/leaderboards?|rank(ed|ings?|s)?\b|pvp|versus|beat (your )?friends|compete|battle royale|outscore|invite friends|ask friends|let (your )?(team|clan|friends) down|clan wars?|show off|friends can see/i,
+    redesign:{ to:'Cooperative, supportive social play',
+      rules: g => [`Add team missions to ${g} where each player has a different role and everyone wins together.`,
+                   `Swap public leaderboards for team goals and personal bests.`,
+                   `No "your friends are waiting" messages, and no penalty for leaving a group.`] } },
+  { id:'repetitive', name:'Repetitive tasks',
+    why:'Doing the same task over and over to fill a bar mainly adds playing time.',
+    re:/grind|repeat|over and over|farm(ing)? (coins|xp|gold)|same (task|level)|tap(ping)? to collect|idle|collect coins/i,
+    redesign:{ to:'Reasoning and creative challenges',
+      rules: g => [`Turn repeated tasks in ${g} into puzzles that change each time and need planning.`,
+                   `Let players build, design, or explain their own solution.`,
+                   `Progress comes from new ideas, not repeat clicks.`] } },
+  { id:'comeback', name:'Pressure to come back',
+    why:'Daily streaks, rewards and notifications pull players back even when they had other plans.',
+    re:/streaks?|daily (login|reward|bonus|check[- ]?in|quests?)|log ?in every|notifications?|push alerts?|reminders?|come back|lose your progress|miss a day/i,
+    redesign:{ to:'Optional learning milestones',
+      rules: g => [`Replace daily streaks in ${g} with milestones that never reset or punish a missed day.`,
+                   `No push notifications by default. Families can opt in to a weekly summary.`,
+                   `Coming back after a break is welcomed, not penalized.`] } },
+];
+const HEALTHY = /chapters?|missions? (end|ends)|clear (end|goal)|save points?|story ends|take a break|break reminder|puzzles?|solve|build|design|cooperat|teams?|together|learn|skills?|strategy|plan|explain|science|budget/i;
+
+/* ---------------- Built-in game library (no online lookups) ----------------
+   General summaries of each game's design. Games change with updates, so results should be checked. */
+const L = (level, note) => ({ level, note });
+/* Sourced descriptions from benchmark_games.csv (paraphrased from the listed sources, retrieved 2026-12-05) */
+const SOURCES = {"G01": {"dev": "King", "year": "2012", "platform": "mobile (iOS, Android), also Windows/macOS; originally browser/Facebook", "price": "free-to-play", "iap": "yes", "mp": "no (friend features)", "desc": "Candy Crush Saga is a free-to-play match-three puzzle game. Players swap two neighbouring candies to line up three or more of the same kind; cleared candies are replaced from above, and chain reactions earn extra points. Matching four or more creates special candies that clear larger areas. Levels are played in a fixed order and each has its own goal, such as clearing jelly or bringing ingredients to the bottom, which must be reached within a limited number of moves. Meeting the goal awards stars and unlocks the next level. Failing a level costs one of five lives. Lives come back on their own at about one every half hour, or can be requested from friends or bought. New episodes add batches of 15 levels, and at certain points players must either pay or get requests from at least three friends to continue. Gold bars, bought with real money, are spent on lives, extra moves, boosters and episode unlocks. The game can be completed without spending money. Time-limited content is added every week or two.", "urls": ["https://en.wikipedia.org/wiki/Candy_Crush_Saga"], "retrieved": "2026-12-05", "notes": "Source also states an update reduced the wait to unlock the next episode to three days (year not given)."}, "G02": {"dev": "Moon Active", "year": "2016", "platform": "mobile (Android, iOS)", "price": "free-to-play", "iap": "yes", "mp": "yes (asynchronous attacks, teams)", "desc": "Coin Master is a free-to-play casual strategy game in which players spin a slot machine to collect coins. Coins are spent upgrading items to build themed villages, with one village per level; about five or six item upgrades are needed to move on. Players get a limited number of spins per hour (five at first, rising as they progress). Extra spins and items can be bought, and free spins come from social links, newsletter sign-ups and in-game events. Coins can also be won by attacking and raiding other players' villages, and players can defend with shields and a pet or take revenge. Completing card collections gives spins and pet experience. Pets have time-limited effects and need treats to stay awake. Teams of up to 50 players share a progress bar and prizes that depend on every member being active. Leaderboards rank players among friends, by country and globally. The game earns its money mainly from in-app purchases.", "urls": ["https://en.wikipedia.org/wiki/Coin_Master"], "retrieved": "2026-12-05", "notes": "Source reports a German media authority case concluded 3 April 2020, after which the developer added age verification, restricted minors and added instructions for disabling in-app purchases."}, "G03": {"dev": "Scopely", "year": "2023", "platform": "mobile (Android, iOS)", "price": "not stated in source", "iap": "yes", "mp": "light social features", "desc": "Monopoly GO! is a single-player mobile board game based on Hasbro's Monopoly. Players roll dice to move around a board and earn money, which they spend upgrading the five landmarks on each themed board. Some board events, such as bank heists and take-downs, let players take money from other players. The number of dice rolls available each day is limited; players can improve their rolls through play or buy extra rolls. Recurring Treasure Hunt mini-games, where players tap grid squares with pickaxe or shovel tokens to uncover hidden objects, usually run for only a few days, and other themed events are also time-limited. Reviewers criticised intrusive in-game advertising. The source reports more than US$1 billion in revenue by November 2023 and US$5 billion by April 2025.", "urls": ["https://en.wikipedia.org/wiki/Monopoly_Go!"], "retrieved": "2026-12-05", "notes": ""}, "G04": {"dev": "Supercell", "year": "2018", "platform": "mobile (Android, iOS)", "price": "not stated in verified source text (Brawl Pass has a free tier)", "iap": "yes", "mp": "yes (online matches, clubs)", "desc": "Brawl Stars is a multiplayer battle arena game from Supercell. Players fight other players, computer opponents or bosses in short matches across several modes, each with its own win condition: for example, Brawl Ball ends at two goals, Gem Grab is won by holding ten gems for 15 seconds, and Knockout is first to two rounds. There are over 100 unlockable characters called Brawlers. Progress comes from the Trophy Road, the Brawl Pass (a season pass with a free tier and a premium tier bought with real money) and Ranked play, which has tiers from Bronze to Pro. Since September 2026 Brawlers are unlocked at random through a system called Brawler Blast once credit thresholds are reached. Gems, obtained mainly with real money, can top up missing currency. Daily login rewards are one source of credits. Clubs take part in a Mega Pig event about once a month over a weekend, where members' wins add to the club's points.", "urls": ["https://en.wikipedia.org/wiki/Brawl_Stars"], "retrieved": "2026-12-05", "notes": "Source lists many system changes: Boxes replaced by Starr Road (Dec 2022); premium Brawl Pass buyable only with real money from 4 Jan 2024; Starr Road replaced by Brawler Blast (Sep 2026)."}, "G05": {"dev": "Supercell", "year": "2016", "platform": "mobile (iOS, Android), Windows", "price": "free-to-play", "iap": "yes", "mp": "yes (online battles, clans)", "desc": "Clash Royale is a free-to-play real-time strategy game. Players use a deck of eight cards to deploy troops, buildings and spells, trying to destroy the opponent's towers while defending their own. Battles last up to three minutes, with overtime and tiebreak rules to settle draws. Players earn trophies to move through arenas and ranked leagues, collect cards from chests and the shop, and upgrade them with in-game currency. Chests used to have multi-hour unlock timers that could be skipped with real money; in April 2025 these were replaced with gacha-style random 'lucky drops'. A monthly battle pass, Pass Royale, has run since July 2019. Clan Wars requires each player to bring four different decks. Limited-time modes and challenges run regularly. The source reports US$4.9 billion in player spending by the game's tenth anniversary.", "urls": ["https://en.wikipedia.org/wiki/Clash_Royale"], "retrieved": "2026-12-05", "notes": "Mechanics changed over time: chest timers removed April 2025."}, "G06": {"dev": "Supercell", "year": "2012", "platform": "mobile (iOS, Android), Windows", "price": "free-to-play", "iap": "yes", "mp": "yes (attacks, clans)", "desc": "Clash of Clans is a free-to-play strategy game in which players build and upgrade a village, collect resources, train troops and attack other players' villages for loot and trophies. Attacks are scored out of three stars and last up to three minutes. Clans of up to 50 members donate troops to each other, chat and take part in Clan Wars, where each player gets two attacks. In Clan Games, members complete tasks to unlock reward tiers, and the Clan Capital is a shared base that clans build and defend during raid weekends. Building upgrades take real time and can be sped up with Gems, the premium currency, which can be earned through achievements or bought with real money; Gems also buy extra builders. Troop training became free in July 2022 and training times were removed in March 2025. Some special troops are unlocked for three days at a time, and limited-time events run periodically.", "urls": ["https://en.wikipedia.org/wiki/Clash_of_Clans"], "retrieved": "2026-12-05", "notes": ""}, "G07": {"dev": "Supercell", "year": "2012", "platform": "mobile (iOS, Android)", "price": "free-to-play", "iap": "not stated in source (diamonds are a premium currency)", "mp": "yes (neighborhoods, trading)", "desc": "Hay Day is a free-to-play farming game. Players grow crops, raise animals and use production buildings to turn ingredients into goods, which they use to fill orders delivered by truck, boat and train. Crops and goods take real time to grow and produce. Players earn coins and experience; levelling up unlocks new crops, goods, animals and features. Diamonds are the premium currency and are used to speed up production and buy upgrade items. The developer has said the game has no forced tutorial and no missions or quests. Recurring events include the County Fair, which has daily stamps, task events with daily tasks, Global Events with a shared community goal, Boost events that shorten production times, and Derby competitions between neighborhoods. Neighborhoods are player groups that share requests and compete together in Derbies.", "urls": ["https://en.wikipedia.org/wiki/Hay_Day"], "retrieved": "2026-12-05", "notes": ""}, "G08": {"dev": "Playrix", "year": "2016", "platform": "mobile (Android, iOS), Facebook", "price": "not stated in source", "iap": "yes", "mp": "not stated in source", "desc": "Gardenscapes (Gardenscapes: New Acres) is a casual match-three puzzle game with a story. A butler named Austin restores a run-down mansion and its garden. Players match three identical items in a row to clear the board and can use power-ups. Completing levels earns the stars needed to finish chores, and as players progress they unlock decorations for the restored parts of the garden. Pin-pulling puzzle mini-games appear every 20 levels. The developer releases seasonal updates and themed events. The source says the game earned US$1.5 billion from in-app purchases by 2019 and nearly US$2 billion in total by 2021, and that its advertising was criticised for showing mini-games rather than the main gameplay.", "urls": ["https://en.wikipedia.org/wiki/Gardenscapes:_New_Acres"], "retrieved": "2026-12-05", "notes": "Wikipedia URL /wiki/Gardenscapes redirects to Gardenscapes: New Acres."}, "G09": {"dev": "SYBO Games (originally with Kiloo)", "year": "2012", "platform": "mobile (iOS, Android), web browser", "price": "freemium (per source category)", "iap": "yes", "mp": "no (single-player)", "desc": "Subway Surfers is an endless-runner mobile game. The player is a graffiti artist who runs down railway tracks while being chased by a police officer and his dog, swiping to dodge trains, poles and barriers. A crash ends the run, but the player can continue by spending keys or watching an advertisement. During runs players collect coins, keys, score multipliers, jetpacks, magnets, mystery boxes and other power-ups. Daily Challenges and daily word tasks ask players to collect letters that spell a word. Season Hunts and special events, such as birthday events, give rewards and characters. Each location update brings a temporary character and hoverboard. Characters, hoverboards and outfits can be unlocked with coins, keys, in-game purchases or a Facebook connection.", "urls": ["https://en.wikipedia.org/wiki/Subway_Surfers"], "retrieved": "2026-12-05", "notes": ""}, "G10": {"dev": "Epic Games", "year": "2017", "platform": "PC, consoles, mobile", "price": "free-to-play, monetized via microtransactions", "iap": "yes", "mp": "yes (online, up to 100 players)", "desc": "Fortnite Battle Royale is a free-to-play online battle royale game. Up to 100 players, alone or in squads of two to four, drop onto an island, gather weapons and resources from chests, and build structures, while a shrinking storm pushes them together; the last player or team standing wins. The game is organised into seasons grouped into chapters of about ten weeks. Each season has a Battle Pass whose reward tiers unlock as players earn experience; some rewards are free, the full pass costs V-Bucks, and V-Bucks can be spent to skip tiers. V-Bucks, bought with real money, also buy cosmetic items from an Item Shop that changes daily. Epic adds ranked modes, a no-building mode, limited-time modes and promotional collaborations with films, TV and music. A subscription called Fortnite Crew includes the Battle Pass and a monthly V-Bucks allowance.", "urls": ["https://en.wikipedia.org/wiki/Fortnite_Battle_Royale"], "retrieved": "2026-12-05", "notes": "Source lead mentions disputes over consumer protection and privacy; details were not in the verified text read."}, "G11": {"dev": "miHoYo / HoYoverse", "year": "2020", "platform": "mobile (Android, iOS), PC, consoles", "price": "free-to-play with gacha monetization", "iap": "yes", "mp": "optional co-op (up to 4)", "desc": "Genshin Impact is a free-to-play open-world action role-playing game. Players explore the world of Teyvat with a party of four characters and switch between them in combat. Rewards from valuable bosses and challenges cost Original Resin, which slowly refills over time up to a cap. Completing challenges raises the player's Adventure Rank, which unlocks quests, and co-op play for up to four players opens at Adventure Rank 16. Most characters and weapons are obtained from gacha 'Wish' banners, which are paid for with Primogems; Primogems can be earned in play or bought through in-app purchases. A pity system guarantees a rare item after a set number of pulls. Some characters are only available through limited-time events. The game is run as a live service with regular content updates.", "urls": ["https://en.wikipedia.org/wiki/Genshin_Impact"], "retrieved": "2026-12-05", "notes": "Source mentions criticism of the monetization model in its lead."}, "G12": {"dev": "EA Vancouver, EA Romania / EA Sports", "year": "2024 (Ultimate Team mode since 2008)", "platform": "consoles, PC, Nintendo Switch", "price": "paid game (an Ultimate Edition cost $30 extra)", "iap": "yes (packs via microtransactions)", "mp": "yes (online ladders)", "desc": "Ultimate Team is a mode in EA Sports FC 25, a football simulation game, in which players build a squad from collectible player cards. Coins and objective rewards (experience, coins, packs or cards) are earned by playing matches. Squad Battles pits the squad against computer opponents, while Division Rivals and Champions match players online through a ladder with a streak system. Card packs can be earned through objectives and Squad Building Challenges, which usually expire, or bought with real money; pack contents are random, either fully or within set criteria. Specific cards can be bought from other players only with in-game coins. The FC 25 Ultimate Edition included 4,600 FC Points to spend in the game. The source notes that packs have been banned in Belgium and ruled illegal gambling by an Austrian court in 2023.", "urls": ["https://en.wikipedia.org/wiki/EA_Sports_FC_25", "https://en.wikipedia.org/wiki/Ultimate_Team"], "retrieved": "2026-12-05", "notes": "Wikipedia /wiki/FIFA_Ultimate_Team redirects to /wiki/Ultimate_Team. The Ultimate Team article covers FIFA 09 to FC 24, so some details may predate FC 25."}, "G13": {"dev": "Niantic (2016-2025); Scopely (2025-)", "year": "2016", "platform": "mobile (iOS, Android)", "price": "free-to-play (freemium)", "iap": "yes", "mp": "yes (teams, raids, battles)", "desc": "Pokémon GO is a free-to-play augmented-reality mobile game in which players walk around the real world to find and catch Pokémon on a GPS map. Catching Pokémon gives Candy and Stardust, which are used to evolve and power them up, and experience raises the player's level. At level five players must join one of three teams to take part in Gyms. Raids, battles against other players, and a ranked Go Battle League (with an Elo-style rating) add other ways to play. Items such as Incense and Lure Modules attract wild Pokémon, possibly rare ones, for 30 or 60 minutes, and Lucky Eggs double experience for 30 minutes; these can be bought with PokéCoins or real money. Shiny Pokémon appear by chance. A monthly Community Day event boosts the appearance and shiny odds of one species.", "urls": ["https://en.wikipedia.org/wiki/Pok%C3%A9mon_Go"], "retrieved": "2026-12-05", "notes": "Scopely acquired the game in 2025."}, "G14": {"dev": "Uplift Games", "year": "2017", "platform": "Roblox (PC, mobile, consoles)", "price": "free-to-play", "iap": "yes (Robux)", "mp": "yes (online, trading)", "desc": "Adopt Me! is a pet-raising and role-play game on the Roblox platform. Players hatch pets from eggs; the starter eggs give only a dog or a cat, and pets come in five rarity levels from common to legendary. Pets grow through stages, and four fully grown pets of one kind can be combined into a Neon pet, and four Neons into a Mega-Neon. Players earn the in-game currency Bucks by caring for their pets' needs. Some pets can only be bought with Robux, Roblox's virtual currency. Players trade pets with each other; in 2020 the game added trade licences, trade history and warnings for unfair trades. Limited-time co-branded events offered items that were removed when the events ended. The source reports that the developer earns about US$60 million a year, often from microtransactions.", "urls": ["https://en.wikipedia.org/wiki/Adopt_Me!"], "retrieved": "2026-12-05", "notes": ""}, "G15": {"dev": "Duolingo, Inc.", "year": "2012", "platform": "mobile (Android, iOS), web", "price": "freemium (free with ads; paid subscription)", "iap": "yes", "mp": "leagues and friend features", "desc": "Duolingo is a language-learning app (not a game) that uses game-like features and short daily lessons. Completing any lesson extends a daily streak, shown as a fire symbol, and a Friend Streak lets users keep a streak going with up to five friends. Learners are placed in weekly leagues of up to 30 randomly chosen users and ranked by the experience points they earn that week, moving through tiers from Bronze to Diamond. Badges mark completed goals. An algorithm chooses which daily notification each user receives. Core content is free with ads; a paid subscription removes ads and adds features such as unlimited retries and unlimited energy (previously called hearts). Gems, a virtual currency, and power-ups can be bought in the app.", "urls": ["https://en.wikipedia.org/wiki/Duolingo", "https://en.wikipedia.org/w/index.php?title=Duolingo&action=raw"], "retrieved": "2026-12-05", "notes": "Included as a gamified learning app rather than a game. Gamification details verified from the raw wikitext of the article."}, "G16": {"dev": "Ustwo Games", "year": "2014", "platform": "mobile (iOS, Android), PC, consoles", "price": "paid (developers aimed for a 'premium experience')", "iap": "paid expansions", "mp": "no", "desc": "Monument Valley is a puzzle game in which the player guides Princess Ida through maze-like structures built from optical illusions and impossible objects. Each level ends when Ida reaches the exit, which the player achieves by finding hidden paths and moving parts of the environment such as platforms and pillars. The base game has ten levels, each built around a different idea. Reviewers described it as short, around one to three hours. Two paid expansions were released: Forgotten Shores, which adds eight levels, and Ida's (RED) Dream, which was sold for a limited time in 2015. The game includes a camera mode for taking screenshots. The source describes no timers, currencies, online features or leaderboards.", "urls": ["https://en.wikipedia.org/wiki/Monument_Valley_(video_game)"], "retrieved": "2026-12-05", "notes": ""}, "G17": {"dev": "Valve", "year": "2011", "platform": "PC, PlayStation 3, Xbox 360, Nintendo Switch", "price": "not stated in verified source text", "iap": "downloadable content released after launch (pricing not stated)", "mp": "yes (co-op campaign)", "desc": "Portal 2 is a first-person puzzle game. Players solve a series of test chambers by placing two linked portals and using lasers, light bridges, tractor-beam funnels and gels that change how surfaces behave. A chamber is finished when the player reaches and opens the exit door, then moves on to the next. The single-player story follows Chell through a decaying research facility, and a separate co-op campaign has two players control robots that share portals. The lead writer estimated each campaign at about six hours. After release, Valve added downloadable content and a simple map editor so players could make and share their own levels.", "urls": ["https://en.wikipedia.org/wiki/Portal_2"], "retrieved": "2026-12-05", "notes": ""}, "G18": {"dev": "Maddy Makes Games", "year": "2018", "platform": "PC, Nintendo Switch, PlayStation 4, Xbox One", "price": "not stated in source (Farewell expansion was free)", "iap": "free DLC chapter", "mp": "no", "desc": "Celeste is a 2D platform game about a young woman, Madeline, climbing a mountain while dealing with her self-doubt. Players run, jump, climb walls and dash through single-screen challenges, with checkpoints between screens. The main game has eight chapters, each with optional collectibles such as strawberries, cassette tapes and crystal hearts. Finding a chapter's cassette unlocks a harder version of it, and finishing all of those unlocks even harder ones. An Assist Mode lets players slow the game down, dash without limit, or become invincible. A free expansion, Farewell, added a ninth chapter. The source describes no lives, timers, currency or in-game leaderboards.", "urls": ["https://en.wikipedia.org/wiki/Celeste_(video_game)"], "retrieved": "2026-12-05", "notes": "Source states the game was delisted from Xbox storefronts on 29 Oct 2026."}, "G19": {"dev": "Dinosaur Polo Club", "year": "2015", "platform": "PC, mobile, Nintendo Switch, PlayStation 4", "price": "not stated in source", "iap": "not stated in source", "mp": "Switch-only multiplayer mode", "desc": "Mini Metro is a puzzle-strategy game about designing a subway map for a growing city. Stations of different shapes appear at random, and passengers wait at them for a train to a station of a matching shape. The player draws lines between stations, and trains run automatically. Each in-game week the player receives new resources such as trains, tunnels, bridges and extra lines. A station can hold about six waiting passengers; if it stays overcrowded for too long, the game ends. Modes include Normal, Extreme (lines cannot be changed once placed), Endless (no overcrowding) and Creative (a sandbox). The game can be paused to rearrange lines. There is also a Daily Challenge mode.", "urls": ["https://en.wikipedia.org/wiki/Mini_Metro_(video_game)"], "retrieved": "2026-12-05", "notes": ""}, "G20": {"dev": "Hempuli (Arvi Teikari)", "year": "2019", "platform": "PC, Nintendo Switch, mobile", "price": "not stated in source", "iap": "free update with level editor", "mp": "no (online level sharing)", "desc": "Baba Is You is a puzzle game in which the rules of each level are written as word blocks on the screen, such as BABA IS YOU or WALL IS STOP. By pushing the words into new sentences, the player changes how objects behave. A level is solved when the object the player controls touches an object defined as the win condition. Levels are never formally failed, but the player may need to undo or restart. The game has 481 levels across the base game and two additional level packs. A free update in 2021 added a level editor with online sharing. The source describes no timers, rewards, currency, leaderboards or purchases.", "urls": ["https://en.wikipedia.org/wiki/Baba_Is_You"], "retrieved": "2026-12-05", "notes": "Source gives two different counts (150 / 250) for levels added in the free update."}, "G21": {"dev": "Monstars, Resonair, Stage Games / Enhance", "year": "2018", "platform": "PlayStation 4/5 (with VR), PC, Xbox, Nintendo Switch, Meta Quest", "price": "not stated in source", "iap": "free multiplayer expansion for existing owners", "mp": "yes (Connected version: co-op and competitive)", "desc": "Tetris Effect is a puzzle game based on Tetris. Players rotate and drop falling pieces to complete and clear horizontal lines, across thirty themed stages in which the visuals and gameplay follow the music. A 'Zone' ability briefly stops time so the player can clear more lines at once. A levelling system unlocks new challenges as the player progresses. The later Connected version added a cooperative multiplayer mode and a competitive mode with stricter rules; this multiplayer expansion was made free for existing owners in 2021. The source describes no lives, daily rewards or purchasable currency.", "urls": ["https://en.wikipedia.org/wiki/Tetris_Effect"], "retrieved": "2026-12-05", "notes": "Edge case: falling-block puzzle with no reward system described in the source."}, "G22": {"dev": "Nintendo EPD / Nintendo", "year": "2017", "platform": "Nintendo Switch", "price": "not stated in source", "iap": "not stated in source (free update added a mode)", "mp": "optional second player; online leaderboard in one mode", "desc": "Super Mario Odyssey is a 3D platform game in which Mario travels across 14 kingdoms in an airship, collecting Power Moons to fuel it and reach new kingdoms. Levels are open areas to explore. Mario can throw his cap to take control of enemies and objects and use their abilities. Gold and regional purple coins buy hats and outfits. Mario has unlimited lives; falling or being defeated costs up to ten coins. Each kingdom requires a minimum number of Power Moons to move on, and extra bonus areas open after the story once enough moons are collected. A free update added Luigi's Balloon World, a hide-and-seek mode with a leaderboard ranking players by balloons found.", "urls": ["https://en.wikipedia.org/wiki/Super_Mario_Odyssey"], "retrieved": "2026-12-05", "notes": ""}, "G23": {"dev": "Nintendo", "year": "2017", "platform": "Nintendo Switch", "price": "not stated in source", "iap": "paid Booster Course Pass (season pass of extra tracks)", "mp": "yes (local up to 4; online up to 12)", "desc": "Mario Kart 8 Deluxe is a kart racing game featuring characters from the Mario series. Players race on tracks that include anti-gravity sections where karts drive on walls and ceilings, and pick up items from item boxes to use against other racers. Difficulty settings range from 50cc to 200cc, plus a mirrored mode. Battle mode offers five rule sets such as Balloon Battle and Shine Thief. Accessibility options include automatic acceleration and steering assistance. Up to four players can play on one console and up to twelve online. A paid Booster Course Pass, released in six waves between 2022 and 2023, added 48 tracks and eight characters.", "urls": ["https://en.wikipedia.org/wiki/Mario_Kart_8"], "retrieved": "2026-12-05", "notes": "Wikipedia article covers both Mario Kart 8 and Deluxe."}, "G24": {"dev": "Adam Robinson-Yu", "year": "2019", "platform": "PC, Nintendo Switch, PlayStation 4, Xbox One", "price": "not stated in source", "iap": "none described", "mp": "no", "desc": "A Short Hike is an exploration game in which the player controls Claire, a young bird, who hikes, climbs and glides through a park to reach the top of Hawk Peak, where she hopes to get phone signal. Golden Feathers increase her stamina for running, climbing and jumping in the air, and at least seven are needed for the usual route to the summit. Stamina recharges by waiting or by resting in hot springs. Side activities include mini-games, races and fishing, which reward items or in-game coins. The story ends when Claire reaches the summit and makes her phone call. Reviewers described the game as short.", "urls": ["https://en.wikipedia.org/wiki/A_Short_Hike"], "retrieved": "2026-12-05", "notes": ""}, "G25": {"dev": "House House / Panic", "year": "2019", "platform": "PC, Nintendo Switch, PlayStation 4, Xbox One", "price": "not stated in source", "iap": "none described (free update added co-op)", "mp": "local co-op (free update)", "desc": "Untitled Goose Game is a comedy puzzle game in which the player controls a goose causing trouble in an English village. Each area has a to-do list of mischievous goals, such as stealing items or tricking villagers, and completing enough of them opens the next area. After four areas, the game ends with the goose stealing a golden bell and escaping. Hidden optional goals exist, some of which must be done within a time limit, and completing them all earns a crown. The game is described as short. A free update added local two-player co-op. The source describes no paid extras, random rewards or online features.", "urls": ["https://en.wikipedia.org/wiki/Untitled_Goose_Game"], "retrieved": "2026-12-05", "notes": ""}, "G26": {"dev": "Tomorrow Corporation", "year": "2015", "platform": "PC, Wii U, mobile, Nintendo Switch", "price": "not stated in source", "iap": "none described", "mp": "no", "desc": "Human Resource Machine is a visual programming puzzle game. An office worker moves boxes from an inbox to an outbox, and the player solves each task by building a list of simple instructions similar to assembly language, such as picking up, copying, adding and jumping. There are about forty puzzles, each presented as one year of the worker's career. Programs can be run at different speeds or stepped through to find mistakes, and the game tests each solution on random inputs. After a puzzle is solved, the game shows how many instructions the solution used and how fast it ran, and most puzzles have optional challenges for improving these numbers. The source describes no purchases, online features or timers.", "urls": ["https://en.wikipedia.org/wiki/Human_Resource_Machine"], "retrieved": "2026-12-05", "notes": ""}, "G27": {"dev": "Traveller's Tales / Warner Bros. Games", "year": "2022", "platform": "PC, PlayStation, Xbox, Nintendo Switch", "price": "not stated in source (Standard and Deluxe editions)", "iap": "paid character-pack DLC; no in-app purchases described", "mp": "local co-op (no online co-op per reviewers)", "desc": "LEGO Star Wars: The Skywalker Saga is an action-adventure game that retells all nine main Star Wars films in LEGO form. Players can start with any of the three trilogies. Each film has five main story missions, 45 in total, which contain collectibles. Combat uses light and heavy attacks, combos and Force powers. Between missions, players explore planets and ships, where random encounters such as enemy ships can be fought or ignored. There are 380 playable characters, unlocked through progress. Paid character packs were released as downloadable content after launch. Reviewers criticised the lack of online co-op.", "urls": ["https://en.wikipedia.org/wiki/Lego_Star_Wars:_The_Skywalker_Saga"], "retrieved": "2026-12-05", "notes": ""}, "G28": {"dev": "Witch Beam / Humble Bundle", "year": "2021", "platform": "PC, mobile, Nintendo Switch, Xbox, PlayStation", "price": "not stated in source", "iap": "none described", "mp": "no", "desc": "Unpacking is a puzzle game in which the player unpacks a woman's belongings from boxes and arranges them in a series of homes. Each stage is named after a year between 1997 and 2018 and represents a move to a new home. Items must be fitted into the space, and some have a correct spot that must be used to complete the stage. The story is told almost without words, through the objects and the places she lives. The game has 35 rooms in total. The source describes no scoring, rewards, timers, online features or purchases.", "urls": ["https://en.wikipedia.org/wiki/Unpacking_(video_game)"], "retrieved": "2026-12-05", "notes": "Source also mentions an unrelated mobile copy ('Unpacking Master') with advertising; that is not this game."}, "G29": {"dev": "HAL Laboratory / Nintendo", "year": "2022", "platform": "Nintendo Switch, Nintendo Switch 2", "price": "not stated in source (free demo available)", "iap": "none described", "mp": "local co-op (second player)", "desc": "Kirby and the Forgotten Land is a 3D platform game in which Kirby rescues captured Waddle Dees in a strange world. Each stage is completed by freeing trapped Waddle Dees and meeting stage-specific goals. Rescued Waddle Dees go to a hub town, which grows and unlocks mini-games such as fishing and a café job. Kirby's copy abilities are upgraded at a shop using Rare Stones, which are earned in special challenge levels. A special Mouthful Mode lets Kirby swallow large objects like cars. A second player can join as Bandana Waddle Dee. Optional challenges and collectibles appear in stages, and an optional boss rush follows the main story.", "urls": ["https://en.wikipedia.org/wiki/Kirby_and_the_Forgotten_Land"], "retrieved": "2026-12-05", "notes": ""}, "G30": {"dev": "SuperTuxKart Team (open source)", "year": "2007", "platform": "Linux, Windows, macOS, Android, iOS", "price": "free and open-source (GPLv3)", "iap": "none described (donations accepted)", "mp": "yes (local, LAN and online)", "desc": "SuperTuxKart is a free and open-source kart racing game. Players race against others using items such as nitro cans and bananas. A story mode, in which a villain kidnaps a character, unlocks tracks and characters. The playable characters are mascots of open-source software projects. Modes include single-player races, local multiplayer, LAN and online multiplayer, and soccer and battle modes with computer opponents. Players can download extra karts and tracks made by the community. The game is free; the project accepts donations, and donors received early access to two tracks in one release.", "urls": ["https://en.wikipedia.org/wiki/SuperTuxKart", "https://supertuxkart.net/Main_Page"], "retrieved": "2026-12-05", "notes": "Source code licensed GPLv3, so it can also be used for code-input tests. Official site reported the add-ons website offline (Oct 2026)."}, "G31": {"dev": "Mojang Studios", "year": "2011", "platform": "PC, consoles, mobile", "price": "not stated in verified source text", "iap": "not confirmed in verified source text", "mp": "yes (LAN, servers, Realms, cross-platform)", "desc": "Minecraft is a sandbox game set in large, randomly generated worlds made of blocks. Players mine resources, craft tools and items, build structures and fight hostile creatures, alone or with others. The game has no required goals, although it has an optional achievement system. In Survival mode players must manage health and hunger and deal with dangerous creatures, while Creative mode gives unlimited resources for building. A full day-night cycle lasts 20 real-time minutes. Multiplayer is available through local networks, servers and cross-platform play.", "urls": ["https://en.wikipedia.org/wiki/Minecraft"], "retrieved": "2026-12-05", "notes": "Paid Marketplace content and Minecoins appeared only in a tool-generated summary of the page, not in the verified text, so they are omitted here. Verify before labelling."}, "G32": {"dev": "ConcernedApe (Eric Barone)", "year": "2016", "platform": "PC, consoles, mobile", "price": "not stated in source", "iap": "none described", "mp": "online co-op (added in update)", "desc": "Stardew Valley is a farm life game. The player leaves an office job to restore their late grandfather's farm near a small town. Players clear land, plant seasonal crops that need watering every day, raise animals, and build up skills in farming, foraging, fishing, mining and combat. A mine contains ores and monsters, with better treasure deeper down. The year is split into four 28-day seasons, and crops generally have to be harvested before their season ends. Delivering bundles of goods to the Community Center unlocks new areas. Players can befriend villagers and marry. Each in-game morning starts with a full energy bar, which goes down as the player works and is refilled by eating. A later update added online multiplayer.", "urls": ["https://en.wikipedia.org/wiki/Stardew_Valley"], "retrieved": "2026-12-05", "notes": ""}, "G33": {"dev": "Nintendo EPD / Nintendo", "year": "2020", "platform": "Nintendo Switch, Nintendo Switch 2", "price": "not stated in verified source text", "iap": "paid DLC (Happy Home Paradise); no in-app purchases described", "mp": "yes (local up to 4, online up to 8)", "desc": "Animal Crossing: New Horizons is a life simulation game in which the player moves to a deserted island and builds a community with animal villagers. The game runs on the real-world clock and calendar, with seasons matched to the player's hemisphere, and some creatures and content appear only at certain times. Players gather resources, craft items from recipes, catch bugs and fish, and decorate the island. Simple tasks earn Nook Miles, which can be exchanged for rewards, while Bells buy other goods. Island progress is tracked by a star rating; reaching three stars triggers a concert and the credits, but play continues afterward. Holiday updates add seasonal items and events. A paid expansion, Happy Home Paradise, was released in 2021.", "urls": ["https://en.wikipedia.org/wiki/Animal_Crossing:_New_Horizons"], "retrieved": "2026-12-05", "notes": ""}, "G34": {"dev": "Josh Wardle; The New York Times (since 2022)", "year": "2021", "platform": "web browser, mobile app", "price": "free", "iap": "none described", "mp": "no (results shared on social media)", "desc": "Wordle is a free daily word game. Players have six tries to guess a five-letter word. After each guess, each letter is coloured green if it is correct and in the right place, yellow if it is in the word but in the wrong place, and grey if it is not in the word. Only one puzzle is released each day, and everyone gets the same word. Options include a hard mode and a high-contrast colour setting. Statistics and streaks are tracked through accounts; some players lost their streaks when the game moved to The New York Times website in 2022. Players commonly share their results as a grid of coloured squares on social media. The game remained free after The New York Times bought it.", "urls": ["https://en.wikipedia.org/wiki/Wordle"], "retrieved": "2026-12-05", "notes": "Edge case: built-in daily stopping point, but also a streak counter."}, "G35": {"dev": "Innersloth", "year": "2018", "platform": "mobile, PC, consoles", "price": "not stated in verified source text", "iap": "yes (cosmetic microtransactions)", "mp": "yes (online, 4-15 players)", "desc": "Among Us is an online multiplayer social deduction game for four to fifteen players. Most players are Crewmates who complete simple tasks around a spaceship, while one or more randomly chosen Impostors secretly try to eliminate them and sabotage the ship. Crewmates win by finishing all tasks or voting out every Impostor; Impostors win by reducing the Crewmates to their number or through an unfixed sabotage. Any player can report a body or call a meeting, where players discuss and vote someone off. A Hide and Seek mode has no meetings. Players can customise their characters with cosmetics, some of which are sold as microtransactions. Cross-platform play is supported.", "urls": ["https://en.wikipedia.org/wiki/Among_Us"], "retrieved": "2026-12-05", "notes": ""}, "G36": {"dev": "Psyonix", "year": "2015", "platform": "PC, PlayStation, Xbox, Nintendo Switch", "price": "free-to-play since 2020", "iap": "yes (cosmetic items, premium pass)", "mp": "yes (online, ranked and casual)", "desc": "Rocket League is a vehicle soccer game in which teams of one to four players drive rocket-powered cars to knock a large ball into the other team's goal. Matches usually last five minutes, with sudden-death overtime if tied. Casual and ranked playlists are available; ranked play uses tiers within seasons, and wins and losses move players up or down. Limited-time modes are released as events. A Rocket Pass with a free tier and a paid premium option unlocks items as players complete challenges. Originally, rewards came as crates of random cosmetic items opened with paid keys; in December 2019 these were replaced by Blueprints that show the item before purchase, a change the source links to government concern about loot boxes. A rotating Item Shop sells cosmetics for Credits, the premium currency, with featured and daily items on 48-hour and 24-hour timers. Paid content is cosmetic only.", "urls": ["https://en.wikipedia.org/wiki/Rocket_League"], "retrieved": "2026-12-05", "notes": "Historical loot box system removed Dec 2019."}, "G37": {"dev": "Prodigy Education", "year": "2014", "platform": "web browser, Android, iOS", "price": "freemium", "iap": "yes (paid memberships; members-only items)", "mp": "online world (MMORPG); play with classmates and friends", "desc": "Prodigy Math Game is an educational fantasy role-playing game. The player is a wizard who answers maths questions to cast spells in turn-based battles against monsters, and every battle uses the same multiple-choice question format. Weakened monsters can be rescued as pets. The main quest asks players to collect keystones to reopen an academy; after the final villain is beaten the story continues with new quests and a hard mode. Players earn stars, coins, clothing and other rewards; members earn more stars for the same number of correct answers, so they level up faster. Teachers can assign work and track progress, and parents can send in-game rewards and receive monthly progress emails. The game sells memberships; in 2021 an annual membership cost 59.88 dollars, or 107.40 dollars paid monthly. Many items and features are only for members, such as evolving pets and rescuing more than ten pets. A February 2021 complaint to the US Federal Trade Commission by child advocacy groups described the following. Players can see other players' purchases, level and a membership badge, and member avatars ride on clouds while non-members walk in dirt. In 19 minutes of play the authors counted 16 membership ads and four maths problems. Players choose between a sparkly treasure chest and a plain wooden one, but the sparkly chest is for members and leads to a membership ad. Children playing at school were told to come back after 4 PM to spin a prize wheel, and ads also arrive as messages in an in-game inbox. A Common Sense Media review rated the pressure to buy a membership as high and called the questions standard maths drill. The company said it mentions memberships only from time to time and does not pressure players to upgrade. The sources do not say what happens to members' items when a membership ends.", "urls": ["https://en.wikipedia.org/wiki/Prodigy_Math_Game", "https://en.wikipedia.org/wiki/Prodigy_Education", "https://fairplayforkids.org/wp-content/uploads/2021/02/Prodigy_Complaint_Feb21.pdf", "https://www.commonsensemedia.org/app-reviews/prodigy-math-game", "https://www.prodigygame.com/main-en/parents/"], "retrieved": "2026-12-05", "notes": "FTC complaint (Feb 2021) is an advocacy document and the game may have changed since; company reply from Wikipedia; Prodigy help centre and pricing page did not load."}, "G38": {"dev": "Game Freak / The Pokémon Company, Nintendo", "year": "2022", "platform": "Nintendo Switch", "price": "not stated in source", "iap": "story expansion released in two parts (2023)", "mp": "optional online co-op raids and shared exploration", "desc": "Pokémon Scarlet and Violet are open-world role-playing games set in the Paldea region. Players follow three storylines in any order: a gym challenge, a hunt for giant Titan Pokémon, and a campaign against a group whose bases must be defeated within a time limit. Battles are turn-based, and an auto-battle option lets the player's Pokémon fight wild Pokémon in the open world. Tera Raids let up to four players team up against a powerful Pokémon under a time limit, and the boss can be caught afterward. Players can also have picnics, breed Pokémon and explore together online. A two-part story expansion was released in 2023, followed by an epilogue in 2024.", "urls": ["https://en.wikipedia.org/wiki/Pok%C3%A9mon_Scarlet_and_Violet"], "retrieved": "2026-12-05", "notes": "Whether the expansion is paid appeared only in a tool summary; omitted."}, "G39": {"dev": "GitHub repository owner 00-Evan; based on Pixel Dungeon by Watabou", "year": "not stated in source", "platform": "Android, iOS, desktop", "price": "not stated in source", "iap": "not stated in source (author accepts Patreon support)", "mp": "no", "desc": "Shattered Pixel Dungeon is an open-source traditional roguelike dungeon crawler. Levels and enemies are randomly generated, and there are hundreds of items to collect and use. It is based on the source code of an earlier game, Pixel Dungeon. Official releases are available on Google Play, the App Store, Steam, GOG, Itch.io and GitHub. The source code is licensed under GPL-3.0. The author invites support through Patreon.", "urls": ["https://github.com/00-Evan/shattered-pixel-dungeon"], "retrieved": "2026-12-05", "notes": "Only the GitHub README was readable (official website returned HTTP 403). Good candidate for code-input testing."}, "G40": {"dev": "Gabriele Cirulli", "year": "2014", "platform": "web browser, mobile", "price": "free", "iap": "none (creator chose not to monetize)", "mp": "no", "desc": "2048 is a free single-player sliding-tile puzzle played on a 4x4 grid. Each move slides all tiles in one direction; two tiles with the same number merge into one tile with their sum, and the score increases by the merged value. After every move a new tile, a 2 (90% of the time) or a 4 (10%), appears in a random empty space. Reaching a 2048 tile counts as a win, but the player can keep going for higher tiles. The game ends when no moves are left. The original is open-source under the MIT licence, and the creator decided not to monetize it.", "urls": ["https://en.wikipedia.org/wiki/2048_(video_game)", "https://github.com/gabrielecirulli/2048"], "retrieved": "2026-12-05", "notes": "Open source (MIT) - good candidate for code-input testing. Edge case: random tile spawns but no reward system."}, "G41": {"dev": "Hipster Whale", "year": "2014", "platform": "mobile, PC, TV platforms", "price": "unknown", "iap": "unknown", "mp": "unknown", "desc": "An endless arcade game in which the player hops a character across busy roads, rivers and train tracks, inspired by the joke about why the chicken crossed the road.", "urls": ["https://en.wikipedia.org/wiki/Crossy_Road"], "retrieved": "2026-12-05", "notes": "Deliberately minimal input (lead paragraph only)."}, "G42": {"dev": "RobTop Games", "year": "2013", "platform": "mobile, PC", "price": "unknown", "iap": "unknown", "mp": "unknown", "desc": "A rhythm-based platform game in which the player guides an icon through levels full of obstacles, with music synced to the level design.", "urls": ["https://en.wikipedia.org/wiki/Geometry_Dash"], "retrieved": "2026-12-05", "notes": "Deliberately minimal input (lead paragraph only)."}, "G43": {"dev": "Imangi Studios", "year": "2011", "platform": "iOS, Android, Windows Phone", "price": "unknown", "iap": "unknown", "mp": "unknown", "desc": "An endless running game in which an explorer who has taken an ancient relic runs away from monster-like pursuers.", "urls": ["https://en.wikipedia.org/wiki/Temple_Run"], "retrieved": "2026-12-05", "notes": "Replaces Stumble Guys from the original list: its Wikipedia page returned HTTP 404. Deliberately minimal input."}, "G44": {"dev": "Toca Boca (owned by Spin Master)", "year": "unknown", "platform": "mobile", "price": "unknown", "iap": "unknown", "mp": "unknown", "desc": "A children's app that brings the Toca Life series of play-world games together into one connected world.", "urls": ["https://en.wikipedia.org/wiki/Toca_Boca"], "retrieved": "2026-12-05", "notes": "No dedicated Wikipedia article; based on the Toca Boca company article. Deliberately minimal input."}, "G45": {"dev": "Steve Howse", "year": "2016", "platform": "web browser, iOS, Android", "price": "unknown", "iap": "unknown", "mp": "unknown", "desc": "An online multiplayer snake game in which players steer a snake that eats pellets to grow longer, trying to become the longest snake on the server.", "urls": ["https://en.wikipedia.org/wiki/Slither.io"], "retrieved": "2026-12-05", "notes": "Deliberately minimal input (lead paragraph only)."}};
+const LIBRARY = [
+  { name:'Minecraft', csv:'G31', match:/minecraft/i, genre:'Sandbox building and survival',
+    update:'Checked online on 10 Dec 2026: the Minecraft Marketplace sells skins, texture packs and adventure maps for Minecoins, which are bought with real money and can\'t be turned back into money. A Marketplace Pass gives access to content for a monthly fee.',
+    online:[['Minecraft.net: Buy Minecoins','https://www.minecraft.net/en-us/marketplace/buy-minecoins'],
+            ['Sportskeeda: Minecraft Marketplace','https://www.sportskeeda.com/minecraft/what-minecraft-marketplace-everything-need-know']],
+    m:{ endless:L('flag','The game has no required goals, so a world can be played forever with no natural ending.'),
+        urgency:L('ok','No timers or limited-time events are described.'),
+        time:L('ok','No rewards for time played are described.'),
+        random:L('ok','Worlds are randomly generated, but that is part of exploring, not a random reward.'),
+        spending:L('flag','Minecoins, a premium currency bought with real money, buy skins, worlds and texture packs in the Marketplace, and a Marketplace Pass costs a monthly fee.'),
+        social:L('ok','Multiplayer works through local networks, servers and cross-platform play. No rankings are described.'),
+        repetitive:L('watch','Players mine resources and craft tools and items, which can become repetitive.'),
+        comeback:L('ok','No streaks or daily rewards are described.') },
+    healthy:['building','crafting','exploration'] },
+  { name:'Fortnite Battle Royale', csv:'G10', match:/fortnite/i, genre:'Battle royale shooter',
+    m:{ endless:L('watch','Each match ends when one player or team is left, but seasons of about ten weeks keep coming.'),
+        urgency:L('flag','The Item Shop changes every day, and Epic adds limited-time modes and collaborations.'),
+        time:L('watch','Battle Pass reward tiers unlock as players earn experience.'),
+        random:L('watch','Weapons and resources are gathered from chests on the island.'),
+        spending:L('flag','V-Bucks, bought with real money, pay for the full Battle Pass, tier skips and Item Shop cosmetics. There is also a monthly subscription, Fortnite Crew.'),
+        social:L('watch','Up to 100 players compete to be the last one standing, and there are ranked modes.'),
+        repetitive:L('ok','No repetitive tasks are described.'),
+        comeback:L('watch','The Item Shop changes daily and each season brings a new Battle Pass.') },
+    healthy:['building','teamwork'] },
+  { name:'Candy Crush Saga', csv:'G01', match:/candy ?crush/i, genre:'Match-3 puzzle',
+    m:{ endless:L('flag','New episodes keep adding batches of 15 levels.'),
+        urgency:L('flag','Lives come back about one every half hour, and time-limited content is added every week or two.'),
+        time:L('ok','Stars come from meeting each level\'s goal within a limited number of moves.'),
+        random:L('ok','No random rewards are described.'),
+        spending:L('flag','Gold bars, bought with real money, buy lives, extra moves, boosters and episode unlocks.'),
+        social:L('flag','To continue at some points, players must pay or get requests from at least three friends, and lives can be requested from friends.'),
+        repetitive:L('watch','Failing a level costs a life, and the level must be tried again.'),
+        comeback:L('watch','Lives refill over time and new content arrives every week or two.') },
+    healthy:['puzzle','planning'] },
+  { name:'Subway Surfers', csv:'G09', match:/subway ?surf/i, genre:'Endless runner',
+    m:{ endless:L('flag','An endless runner: a crash ends the run, but players can continue by spending keys or watching an ad.'),
+        urgency:L('watch','Season Hunts, special events, and a temporary character and hoverboard with each location update.'),
+        time:L('watch','Coins are collected during runs, so longer runs earn more.'),
+        random:L('watch','Mystery boxes can be collected during runs.'),
+        spending:L('watch','Characters, hoverboards and outfits can be unlocked with in-game purchases, and an ad lets you continue after a crash.'),
+        social:L('ok','Single-player. No leaderboards are described.'),
+        repetitive:L('watch','Daily word tasks ask players to collect letters during runs.'),
+        comeback:L('watch','Daily Challenges and daily word tasks encourage playing every day.') },
+    healthy:[] },
+  { name:'Among Us', csv:'G35', match:/among ?us/i, genre:'Social deduction',
+    update:'Checked online on 10 Dec 2026: a 2021 update added an XP and level system, two currencies earned by playing (Beans and Pods), Stars bought with real money, a cosmetics store, and Cosmicubes, which unlock cosmetics as players earn Pods. XP is earned based on playtime, and leaving a match early loses that match\'s Beans and Pods. Updates in 2026 added new roles, such as the Judge, but no new weapons were found.',
+    online:[['PC Gamer: XP system and currencies','https://pcgamer.com/big-among-us-update-adds-four-new-roles-an-xp-system-and-multiple-currencies'],
+            ['Among Us Wiki: Cosmicubes','https://among-us.fandom.com/wiki/Cosmicubes'],
+            ['Sportskeeda: How to unlock Cosmicubes','https://www.sportskeeda.com/esports/how-unlock-cosmicubes-among-us'],
+            ['Automaton: 2026 Judge role update','https://automaton-media.com/articles/newsjp/20260819-461012/']],
+    m:{ endless:L('watch','Each round has a clear ending, but XP levels and Cosmicube unlocks keep going with no final goal.'),
+        urgency:L('ok','No timers or limited-time events are described.'),
+        time:L('flag','XP is earned based on playtime, and Beans and Pods are earned for finishing matches. Leaving early loses them.'),
+        random:L('ok','No random rewards were found. Cosmicube rewards are shown on a path.'),
+        spending:L('flag','Stars, a premium currency, are bought with real money and spent in a cosmetics store.'),
+        social:L('ok','Players discuss and vote together. No rankings are described.'),
+        repetitive:L('watch','Unlocking a Cosmicube takes many matches to earn enough Pods.'),
+        comeback:L('ok','No daily rewards or streaks were found.') },
+    healthy:['reasoning','teamwork','discussion'] },
+  { name:'Animal Crossing: New Horizons', csv:'G33', match:/animal ?crossing/i, genre:'Life simulation',
+    update:'Checked online on 10 Dec 2026: Daisy Mae sells turnips on Sundays, and each island has its own random turnip prices at Nook\'s Cranny that change twice a day.',
+    online:[['GamesRadar: How turnips work','https://www.gamesradar.com/uk/animal-crossing-new-horizons-turnips'],
+            ['Nookipedia: Turnip','https://www.nookipedia.com/wiki/Turnip']],
+    m:{ endless:L('watch','Reaching a three-star island triggers a concert and the credits, but play continues afterward.'),
+        urgency:L('watch','The game follows the real calendar, and some creatures and content appear only at certain times.'),
+        time:L('ok','Nook Miles are earned by doing simple tasks, not by time played.'),
+        random:L('watch','Turnip prices on each island are random and change twice a day, so trading turnips is a gamble.'),
+        spending:L('ok','No in-app purchases are described. One paid expansion is optional.'),
+        social:L('ok','Up to 4 players locally and 8 online, with no rankings.'),
+        repetitive:L('watch','Gathering resources and crafting items from recipes can become repetitive.'),
+        comeback:L('flag','The game follows the real-world clock: turnips are sold only on Sundays and prices change twice a day, which encourages checking in every day.') },
+    healthy:['crafting','decorating','community'] },
+  { name:'Pokémon GO', csv:'G13', match:/pok[eé]mon ?go/i, genre:'Location-based augmented reality',
+    m:{ endless:L('flag','No ending is described: players keep catching, levelling up and joining monthly events.'),
+        urgency:L('flag','Incense and Lures last 30 or 60 minutes, Lucky Eggs last 30 minutes, and Community Day is a one-day monthly event.'),
+        time:L('watch','Experience raises the player\'s level, and Lucky Eggs double the experience earned.'),
+        random:L('flag','Shiny Pokémon appear by chance, and Incense and Lures may attract rare ones.'),
+        spending:L('flag','Incense, Lures and Lucky Eggs can be bought with PokéCoins or real money.'),
+        social:L('watch','Players must join a team to take part in Gyms, and there is a ranked Go Battle League.'),
+        repetitive:L('watch','Pokémon are caught again and again to collect Candy and Stardust.'),
+        comeback:L('watch','A monthly Community Day event boosts rare and shiny chances.') },
+    healthy:['walking outdoors','teamwork'] },
+  { name:'Mario Kart 8 Deluxe', csv:'G23', match:/mario ?kart/i, genre:'Kart racing',
+    m:{ endless:L('ok','Every race has a clear finish.'),
+        urgency:L('ok','No timers or limited-time events are described.'),
+        time:L('ok','Winning depends on driving skill.'),
+        random:L('watch','Item boxes give items to use against other racers.'),
+        spending:L('ok','A paid Booster Course Pass added 48 tracks. No other purchases are described.'),
+        social:L('watch','Players race against others, up to 12 online, though up to 4 can play together on one console.'),
+        repetitive:L('ok','Progress comes from racing skill.'),
+        comeback:L('ok','No streaks or daily rewards are described.') },
+    healthy:['skill','accessibility options'] },
+  { name:'Clash of Clans', csv:'G06', match:/clash ?of ?clans/i, genre:'Village building and strategy',
+    m:{ endless:L('flag','No ending is described: players keep upgrading their village and attacking.'),
+        urgency:L('flag','Building upgrades take real time, some special troops are unlocked for only three days, and limited-time events run periodically.'),
+        time:L('watch','Upgrades depend on waiting real time rather than on skill.'),
+        random:L('ok','No random rewards are described.'),
+        spending:L('flag','Gems can be bought with real money to speed up upgrades and buy extra builders.'),
+        social:L('flag','Players attack each other\'s villages for loot and trophies, and clans take part in Clan Wars and raid weekends.'),
+        repetitive:L('watch','Players repeatedly collect resources and attack for loot.'),
+        comeback:L('watch','Upgrade timers, raid weekends and periodic events bring players back.') },
+    healthy:['strategy','planning','teamwork'] },
+  { name:'Genshin Impact', csv:'G11', match:/genshin/i, genre:'Open-world action role-playing',
+    m:{ endless:L('watch','The game runs as a live service with regular content updates, so it never really ends.'),
+        urgency:L('flag','Some characters are only available through limited-time events.'),
+        time:L('watch','Rewards from bosses and challenges cost Original Resin, which slowly refills over time.'),
+        random:L('flag','Most characters and weapons come from gacha "Wish" banners.'),
+        spending:L('flag','Primogems, used for Wishes, can be bought through in-app purchases.'),
+        social:L('ok','Co-op for up to four players is optional.'),
+        repetitive:L('watch','Bosses and challenges are repeated for rewards, limited by Resin.'),
+        comeback:L('watch','Resin refills up to a cap, so players come back regularly to use it.') },
+    healthy:['exploration','teamwork'] },
+  { name:'Brawl Stars', csv:'G04', match:/brawl ?stars/i, genre:'Team battle arena',
+    m:{ endless:L('watch','Matches end, but the Trophy Road, Brawl Pass seasons and Ranked play keep going.'),
+        urgency:L('watch','The club Mega Pig event runs over one weekend about once a month.'),
+        time:L('watch','Progress comes from the Trophy Road and the Brawl Pass.'),
+        random:L('flag','Since September 2026, Brawlers are unlocked at random through Brawler Blast.'),
+        spending:L('flag','The premium Brawl Pass is bought with real money, and Gems, mainly bought with real money, top up missing currency.'),
+        social:L('flag','Ranked play has tiers from Bronze to Pro, and in Mega Pig each member\'s wins add to the club\'s points.'),
+        repetitive:L('watch','Many matches are needed to progress.'),
+        comeback:L('flag','Daily login rewards are one source of credits.') },
+    healthy:['teamwork','strategy'] },
+  { name:'Stardew Valley', csv:'G32', match:/stardew/i, genre:'Farming and life simulation',
+    update:'Checked online on 10 Dec 2026: Grandpa\'s evaluation at the start of Year 3 is the closest thing to an ending. It has no other effect, and players can keep playing indefinitely.',
+    online:[['Stardew Valley Wiki: Grandpa\'s Evaluation','https://stardewvalleywiki.com/Grandpa%27s_Evaluation']],
+    m:{ endless:L('watch','Grandpa evaluates the farm at the start of Year 3, but the game never ends and can be played forever after that.'),
+        urgency:L('watch','Crops generally have to be harvested before their in-game season ends.'),
+        time:L('ok','Progress comes from planning, skills and the Community Center bundles.'),
+        random:L('ok','No random rewards are described.'),
+        spending:L('ok','No purchases are described.'),
+        social:L('ok','Online co-op multiplayer, with no rankings.'),
+        repetitive:L('watch','Crops need watering every day.'),
+        comeback:L('ok','No streaks or daily rewards are described.') },
+    healthy:['planning','farming','community','teamwork'] },
+  { name:'Super Mario Odyssey', csv:'G22', match:/mario ?odyssey/i, genre:'3D platform adventure',
+    m:{ endless:L('ok','A story across 14 kingdoms. Bonus areas after the story are optional.'),
+        urgency:L('ok','No timers or limited-time events are described.'),
+        time:L('ok','Progress comes from collecting Power Moons through skill and exploring.'),
+        random:L('ok','No random rewards are described.'),
+        spending:L('ok','Coins earned in play buy hats and outfits. No purchases are described.'),
+        social:L('watch','A free hide-and-seek mode, Luigi\'s Balloon World, has a leaderboard.'),
+        repetitive:L('ok','Each kingdom brings new challenges.'),
+        comeback:L('ok','No streaks or daily rewards are described.') },
+    healthy:['exploration','skill','problem-solving'] },
+  { name:'Rocket League', csv:'G36', match:/rocket ?league/i, genre:'Car soccer',
+    m:{ endless:L('watch','Matches last about five minutes, but ranked seasons keep going.'),
+        urgency:L('flag','The Item Shop has featured and daily items on 48-hour and 24-hour timers, plus limited-time modes.'),
+        time:L('watch','The Rocket Pass unlocks items as players complete challenges.'),
+        random:L('ok','Random crates were replaced in December 2019 by Blueprints that show the item before purchase.'),
+        spending:L('flag','Credits, a premium currency bought with real money, pay for the premium Rocket Pass and Item Shop cosmetics. Paid content is cosmetic only.'),
+        social:L('watch','Ranked play uses tiers, and wins and losses move players up or down.'),
+        repetitive:L('ok','Progress comes from driving and teamwork skill.'),
+        comeback:L('watch','Daily Item Shop items and limited-time events bring players back.') },
+    healthy:['teamwork','skill'] },
+  { name:'Wordle', csv:'G34', match:/wordle/i, genre:'Daily word puzzle',
+    update:'Checked online on 10 Dec 2026: since 2024, subscribers to New York Times Games can play over 1,000 past puzzles in an archive. Streaks only count the daily puzzle, and finishing after midnight breaks the streak.',
+    online:[['NYT Help Center: Wordle','https://thenewyorktimeshelpcenter.helpjuice.com/360011158491-New-York-Times-Games/24611727334932-Wordle'],
+            ['TechCrunch: Wordle archive','https://techcrunch.com/2024/05/07/nyt-games-wordle-archive-access-1000-past-puzzles/']],
+    m:{ endless:L('ok','Only one puzzle is released each day, so it has a natural stopping point.'),
+        urgency:L('ok','No timers.'),
+        time:L('ok','Success depends on reasoning, not time played.'),
+        random:L('ok','No random rewards.'),
+        spending:L('watch','The daily puzzle is free, but the archive of past puzzles needs a New York Times Games subscription.'),
+        social:L('ok','Players often share their results, but it is optional.'),
+        repetitive:L('ok','Each puzzle needs new reasoning.'),
+        comeback:L('flag','A daily streak only counts the daily puzzle and breaks if you miss a day or finish after midnight.') },
+    healthy:['vocabulary','reasoning','accessibility options'] },
+  { name:'Coin Master', csv:'G02', match:/coin ?master/i, genre:'Casual slot-machine strategy',
+    m:{ endless:L('flag','No ending is described: each finished village leads to the next one.'),
+        urgency:L('flag','Spins are limited per hour, and pets have time-limited effects and need treats to stay awake.'),
+        random:L('flag','Players spin a slot machine to collect coins.'),
+        spending:L('flag','Extra spins and items can be bought, and the game earns its money mainly from in-app purchases.'),
+        social:L('flag','Players raid each other\'s villages, team prizes depend on every member being active, and leaderboards rank friends, countries and the world.'),
+        repetitive:L('watch','Players spin again and again to collect coins for upgrades.'),
+        comeback:L('flag','Spins refill every hour, and free spins come from social links and events.') },
+    healthy:[] },
+  { name:'Monopoly GO!', csv:'G03', match:/monopoly/i, genre:'Mobile board game',
+    m:{ endless:L('watch','No ending is described: players move from one themed board to the next.'),
+        urgency:L('flag','Dice rolls are limited each day, and Treasure Hunts and other events run for only a few days.'),
+        random:L('watch','Players roll dice to move, and tap squares to uncover hidden objects.'),
+        spending:L('flag','Extra dice rolls can be bought, and reviewers criticised intrusive in-game advertising.'),
+        social:L('watch','Bank heists and take-downs let players take money from other players.'),
+        repetitive:L('watch','Players roll dice over and over to earn money for landmark upgrades.'),
+        comeback:L('watch','Daily dice limits and short events bring players back.') },
+    healthy:[] },
+  { name:'Clash Royale', csv:'G05', match:/clash ?royale/i, genre:'Real-time strategy card battles',
+    m:{ endless:L('watch','Battles last up to three minutes, but trophies, arenas and leagues keep going.'),
+        urgency:L('watch','Limited-time modes and challenges run regularly.'),
+        time:L('watch','A monthly battle pass, Pass Royale, has run since 2019.'),
+        random:L('flag','Since April 2025, chest rewards come from gacha-style random "lucky drops".'),
+        spending:L('flag','Cards come from chests and the shop, and there is a monthly battle pass. The source reports US$4.9 billion in player spending.'),
+        social:L('watch','Trophies move players through arenas and ranked leagues, and clans fight in Clan Wars.') },
+    healthy:['strategy'] },
+  { name:'Hay Day', csv:'G07', match:/hay ?day/i, genre:'Farming',
+    m:{ endless:L('watch','No ending is described: levelling up keeps unlocking new crops, goods and features.'),
+        urgency:L('watch','Crops and goods take real time to grow and produce.'),
+        time:L('watch','Coins and experience level players up, which unlocks new things.'),
+        spending:L('watch','Diamonds, the premium currency, speed up production and buy upgrade items.'),
+        social:L('watch','Neighborhoods compete together in Derbies.'),
+        repetitive:L('watch','Players keep filling orders delivered by truck, boat and train, plus daily tasks.'),
+        comeback:L('flag','County Fair daily stamps and daily task events encourage returning every day.') },
+    healthy:['farming','planning'] },
+  { name:'Gardenscapes', csv:'G08', match:/gardenscapes/i, genre:'Match-3 puzzle with a story',
+    update:'Checked online on 10 Dec 2026: lives refill on their own (about 2.5 hours for a full set), friends can send lives, a free daily wheel resets every 24 hours, and coin packs are sold for real money. Many App Store reviewers say boosters are needed on hard levels; the developer says levels stay beatable without purchases. Most of this comes from user reviews and a third-party guide.',
+    online:[['App Store: Gardenscapes listing and reviews','https://apps.apple.com/gb/app/gardenscapes/id1105855019'],
+            ['LootBar: Free lives in Gardenscapes (third-party guide)','https://www.lootbar.com/blog/en/get-free-lives-in-gardenscapes.html']],
+    m:{ endless:L('watch','No ending is described, and the developer keeps releasing seasonal updates and themed events.'),
+        urgency:L('flag','Lives refill slowly over time, and there are seasonal and themed events.'),
+        random:L('watch','A free daily wheel gives a random prize: coins, stars, boosters or lives.'),
+        spending:L('flag','Coin packs are sold for real money, and reviewers say boosters are needed on hard levels.'),
+        social:L('watch','Friends can send each other lives, and there are tournaments.'),
+        repetitive:L('watch','Failed levels are retried, costing a life each time.'),
+        comeback:L('flag','The daily wheel resets every 24 hours, and lives refill while you are away.') },
+    healthy:['puzzle','decorating'] },
+  { name:'EA Sports FC 25 – Ultimate Team', csv:'G12', match:/ultimate team|ea sports fc|fc ?25|fifa/i, genre:'Football card collecting',
+    m:{ endless:L('watch','No ending is described: new objectives and challenges keep coming.'),
+        urgency:L('watch','Squad Building Challenges usually expire.'),
+        time:L('watch','Coins and objective rewards are earned by playing matches.'),
+        random:L('flag','Card pack contents are random. Packs have been banned in Belgium and were ruled illegal gambling by an Austrian court in 2023.'),
+        spending:L('flag','Packs can be bought with real money, and the Ultimate Edition included 4,600 FC Points to spend.'),
+        social:L('watch','Division Rivals and Champions match players on online ladders.'),
+        comeback:L('watch','The online ladder has a streak system, and challenges usually expire.') },
+    healthy:['squad building'] },
+  { name:'Adopt Me! (Roblox)', csv:'G14', match:/adopt ?me/i, genre:'Pet-raising role-play on Roblox',
+    m:{ endless:L('watch','No ending is described: pets keep growing and can be combined into Neon and Mega-Neon pets.'),
+        urgency:L('flag','Limited-time events offered items that were removed when the events ended.'),
+        time:L('watch','Bucks are earned by caring for pets\' needs.'),
+        random:L('flag','Pets hatch from eggs and come in five rarity levels.'),
+        spending:L('flag','Some pets can only be bought with Robux. The source reports about US$60 million a year, often from microtransactions.'),
+        social:L('watch','Players trade pets, and the game added warnings for unfair trades.'),
+        repetitive:L('watch','Players care for pets\' needs over and over to earn Bucks.') },
+    healthy:['role-play','caring for pets'] },
+  { name:'Duolingo', csv:'G15', match:/duolingo/i, genre:'Language-learning app with game features',
+    m:{ endless:L('watch','No ending is described: daily lessons keep going.'),
+        urgency:L('watch','Free users have limited energy. Unlimited energy comes with the paid subscription.'),
+        time:L('watch','Weekly leagues rank learners by the experience points they earn.'),
+        spending:L('flag','A paid subscription removes ads and adds unlimited energy and retries, and Gems and power-ups can be bought.'),
+        social:L('flag','Weekly leagues of up to 30 users are ranked by experience, and Friend Streaks are shared with up to five friends.'),
+        comeback:L('flag','A daily streak, Friend Streaks, and daily notifications chosen by an algorithm.') },
+    healthy:['language learning'] },
+  { name:'Monument Valley', csv:'G16', match:/monument ?valley/i, genre:'Puzzle',
+    m:{ endless:L('ok','Ten levels in the base game, each ending at the exit. Reviewers say it takes one to three hours.'),
+        urgency:L('ok','The source describes no timers.'),
+        spending:L('ok','A paid game with two paid expansions. No in-game currency is described.'),
+        social:L('ok','No online features or leaderboards are described.') },
+    healthy:['puzzle','clear ending','short to finish'] },
+  { name:'Portal 2', csv:'G17', match:/portal ?2/i, genre:'First-person puzzle',
+    m:{ endless:L('ok','Each test chamber ends at the exit door, and each campaign is about six hours.'),
+        social:L('ok','A co-op campaign where two players share portals.') },
+    healthy:['puzzle','teamwork','level editor'] },
+  { name:'Celeste', csv:'G18', match:/celeste/i, genre:'2D platformer',
+    m:{ endless:L('ok','Eight main chapters, plus a free ninth chapter.'),
+        urgency:L('ok','The source describes no lives or timers.'),
+        spending:L('ok','The Farewell expansion was free, and no currency is described.'),
+        social:L('ok','No in-game leaderboards are described.') },
+    healthy:['skill','Assist Mode','checkpoints'] },
+  { name:'Mini Metro', csv:'G19', match:/mini ?metro/i, genre:'Puzzle strategy',
+    m:{ endless:L('watch','A normal game ends when a station overcrowds, but Endless mode has no overcrowding.'),
+        urgency:L('ok','The game can be paused to rearrange lines.'),
+        comeback:L('watch','There is a Daily Challenge mode.') },
+    healthy:['planning','problem-solving','pause anytime'] },
+  { name:'Baba Is You', csv:'G20', match:/baba/i, genre:'Logic puzzle',
+    m:{ endless:L('ok','481 levels, each solved when the player reaches the win condition.'),
+        urgency:L('ok','The source describes no timers.'),
+        random:L('ok','The source describes no rewards.'),
+        spending:L('ok','The source describes no currency or purchases.'),
+        social:L('ok','No leaderboards. Levels can be shared online.') },
+    healthy:['logic','problem-solving','level editor','undo'] },
+  { name:'Tetris Effect', csv:'G21', match:/tetris ?effect/i, genre:'Falling-block puzzle',
+    m:{ endless:L('ok','Thirty themed stages.'),
+        social:L('watch','The Connected version adds a competitive mode, as well as co-op.'),
+        spending:L('ok','No purchasable currency is described, and the multiplayer expansion was made free.'),
+        comeback:L('ok','The source describes no daily rewards.') },
+    healthy:['spatial reasoning','teamwork'] },
+  { name:'A Short Hike', csv:'G24', match:/short hike/i, genre:'Exploration',
+    m:{ endless:L('ok','The story ends when Claire reaches the summit. Reviewers described it as short.') },
+    healthy:['exploration','clear ending','short to finish'] },
+  { name:'Untitled Goose Game', csv:'G25', match:/goose/i, genre:'Comedy puzzle',
+    m:{ endless:L('ok','Four areas, ending when the goose escapes with the golden bell. Described as short.'),
+        urgency:L('watch','Some optional hidden goals must be done within a time limit.'),
+        spending:L('ok','No paid extras are described.'),
+        social:L('ok','A free update added local two-player co-op.') },
+    healthy:['problem-solving','teamwork','short to finish'] },
+  { name:'Human Resource Machine', csv:'G26', match:/human resource/i, genre:'Programming puzzle',
+    m:{ endless:L('ok','About forty puzzles, one for each year of the worker\'s career.'),
+        spending:L('ok','The source describes no purchases.') },
+    healthy:['programming','logic','problem-solving'] },
+  { name:'LEGO Star Wars: The Skywalker Saga', csv:'G27', match:/lego/i, genre:'Action adventure',
+    m:{ endless:L('ok','45 story missions across the nine films.'),
+        random:L('ok','Random encounters can be fought or ignored. They are not rewards.'),
+        spending:L('ok','Paid character packs were released as add-ons. No in-app purchases are described.'),
+        social:L('ok','Local co-op only.') },
+    healthy:['exploration','teamwork','story'] },
+  { name:'Unpacking', csv:'G28', match:/unpacking/i, genre:'Puzzle',
+    m:{ endless:L('ok','35 rooms across stages named after years.'),
+        urgency:L('ok','The source describes no timers.'),
+        spending:L('ok','The source describes no scoring, rewards or purchases.') },
+    healthy:['puzzle','storytelling'] },
+  { name:'Kirby and the Forgotten Land', csv:'G29', match:/kirby/i, genre:'3D platformer',
+    m:{ endless:L('ok','Stages end when the Waddle Dees are freed. An optional boss rush follows the main story.'),
+        spending:L('ok','Rare Stones for upgrades are earned in challenge levels.'),
+        social:L('ok','A second player can join on the same console.') },
+    healthy:['teamwork','exploration','skill'] },
+  { name:'SuperTuxKart', csv:'G30', match:/supertux|tux ?kart/i, genre:'Kart racing (open source)',
+    m:{ endless:L('ok','Races finish, and a story mode unlocks tracks and characters.'),
+        random:L('watch','Items such as nitro cans and bananas are picked up during races.'),
+        spending:L('ok','Free and open-source. The project only accepts donations.'),
+        social:L('watch','Players race against each other locally, over LAN and online.') },
+    healthy:['free','community-made tracks'] },
+  { name:'Prodigy Math Game', csv:'G37', match:/prodigy/i, genre:'Educational maths role-playing',
+    m:{ endless:L('watch','After the final villain, the story continues with new quests and a hard mode.'),
+        random:L('watch','Players choose between a sparkly and a plain treasure chest, and the sparkly one leads to a membership ad (2021 complaint).'),
+        spending:L('flag','Memberships ($59.88 a year in 2021) unlock many items, and members earn more stars. A 2021 complaint counted 16 membership ads in 19 minutes of play.'),
+        social:L('flag','Players can see others\' purchases and membership badges, and member avatars ride on clouds while non-members walk in dirt (2021 complaint).'),
+        repetitive:L('flag','Every battle uses the same multiple-choice question format, and a review called the questions standard maths drill.'),
+        comeback:L('watch','Children were told to come back after 4 PM to spin a prize wheel, and ads arrive in an in-game inbox (2021 complaint).') },
+    healthy:['maths learning','teacher and parent tools'] },
+  { name:'Pokémon Scarlet and Violet', csv:'G38', match:/scarlet|violet/i, genre:'Open-world role-playing',
+    update:'Checked online on 10 Dec 2026: the two-part expansion costs $34.99, and special Tera Raid events and Mystery Gift codes run for limited times.',
+    online:[['Nintendo Life: Tera Raid events','https://nintendolife.com/guides/pokemon-scarlet-and-violet-all-tera-raid-battle-events'],
+            ['Nintendo eShop: The Hidden Treasure of Area Zero','https://nintendo.com/store/products/pokemon-violet-the-hidden-treasure-of-area-zero-70070000016942-switch']],
+    m:{ endless:L('ok','Three storylines, followed by a two-part expansion and an epilogue.'),
+        urgency:L('flag','Some battles and Tera Raids have time limits, and special Tera Raid events and Mystery Gift codes are available only for a limited time.'),
+        spending:L('ok','A paid expansion ($34.99) is a one-time purchase. No in-game currency is sold.'),
+        social:L('ok','Online co-op raids and exploring together are optional.'),
+        comeback:L('watch','Limited-time Tera Raid events encourage coming back while they run.') },
+    healthy:['exploration','teamwork','strategy'] },
+  { name:'Shattered Pixel Dungeon', csv:'G39', match:/pixel dungeon/i, genre:'Roguelike dungeon crawler', thin:true,
+    update:'Checked online on 10 Dec 2026: the game is 100% free with no advertisements, microtransactions or paywalls. An optional donation unlocks cosmetic extras. Every game is different, with four characters and randomized levels.',
+    online:[['Flathub: Shattered Pixel Dungeon','https://flathub.org/apps/com.shatteredpixel.shatteredpixeldungeon']],
+    m:{ random:L('ok','Levels and enemies are randomly generated, but no random rewards are described.'),
+        spending:L('ok','100% free with no ads, microtransactions or paywalls. An optional donation unlocks cosmetic extras only.') },
+    healthy:['open-source'] },
+  { name:'2048', csv:'G40', match:/^2048$/i, genre:'Sliding-tile puzzle',
+    m:{ endless:L('watch','Reaching 2048 counts as a win, but players can keep going for higher tiles.'),
+        random:L('ok','New tiles appear at random, but there are no random rewards.'),
+        spending:L('ok','Free. The creator chose not to monetize it.') },
+    healthy:['logic','planning'] },
+  { name:'Crossy Road', csv:'G41', match:/crossy/i, insufficient:true },
+  { name:'Geometry Dash', csv:'G42', match:/geometry ?dash/i, insufficient:true },
+  { name:'Temple Run', csv:'G43', match:/temple ?run/i, insufficient:true },
+  { name:'Toca Boca World', csv:'G44', match:/toca/i, insufficient:true },
+  { name:'Slither.io', csv:'G45', match:/slither/i, insufficient:true },
+  /* The team's own game: description written from its page and code */
+  { name:"Kid's tetris", match:/kid'?s ?tetris|\bneon/i, genre:'Falling-block puzzle (browser)',
+    summary:"Kid's tetris (shown in the game as Neon Tetris, with the tagline \"Clear lines. Survive obstacles.\") is a falling-block puzzle played in a web browser, with keyboard and on-screen controls. Players move, rotate and drop seven kinds of pieces on a 10 by 20 board to complete and clear lines, and a preview shows the next piece. Clearing more lines at once scores more points (100, 300, 500 or 800, times the level). Every 5 lines the level goes up and the pieces fall faster. Some levels add obstacles: on Pulse Grid levels blocks appear near the bottom, and on Obsidian Wall levels a row with one gap is pushed in at the bottom. The game ends when the pieces reach the top, showing the score and level, and it can be paused at any time.",
+    update:'Written from the game page and its code (game.js) on 10 Dec 2026. The game has no accounts, saved high scores, leaderboards, ads, purchases, daily rewards or notifications.',
+    online:[["Kid's tetris: play the game",'https://varisthanadendla.github.io/Tetris/'],
+            ['Game code (game.js)','https://varisthanadendla.github.io/Tetris/game.js']],
+    m:{ endless:L('watch','There is no final level: each game goes on, getting faster, until the pieces reach the top. Game over is a natural stop, but "Play Again" restarts right away.'),
+        urgency:L('ok','Pieces fall faster at higher levels, but that is part of the challenge. There are no countdowns or limited-time events, and the game can be paused at any time.'),
+        time:L('ok','Points come from clearing lines, and clearing more lines at once scores more, so the score rewards skill.'),
+        random:L('ok','The order of pieces and where obstacles appear are random, but that is part of the puzzle, not a random reward.'),
+        spending:L('ok','Free, with no ads or purchases.'),
+        social:L('ok','Single-player, with no leaderboard or sharing.'),
+        repetitive:L('ok','Every game needs fresh planning, and the Pulse Grid and Obsidian Wall levels change the challenge.'),
+        comeback:L('ok','No streaks, daily rewards or notifications. High scores are not saved between games.') },
+    healthy:['spatial reasoning','planning','pause anytime','no ads or purchases'] },
+  { name:'Tic-Tac-Toe – Kids version', match:/tic ?-?tac ?-?toe|tictactoe|noughts/i, genre:'Two-player strategy (browser)',
+    summary:'Tic-Tac-Toe – Kids version is a two-player game played in a web browser on one device. Players take turns placing X and O on a 3 by 3 board. The first player to get three in a row (across, down or diagonally) wins, and the winning line lights up green. If all nine squares fill with no winner, the game is a draw. Each game ends with a win or a draw, and a Restart Game button starts a new one. Players can also choose the page background colour, which the browser remembers.',
+    update:'Written from the game page and its code (script.js) on 10 Dec 2026. The game has no computer opponent, timers, score tracking, accounts, leaderboards, ads, purchases, daily rewards or notifications. Only the chosen background colour is saved, in the browser.',
+    online:[['Tic-Tac-Toe – Kids version: play the game','https://varisthanadendla.github.io/Tictactoe/'],
+            ['Game code (script.js)','https://varisthanadendla.github.io/Tictactoe/script.js']],
+    m:{ endless:L('ok','Every game ends with a win or a draw within nine moves.'),
+        urgency:L('ok','No timers: players take as long as they like on each turn.'),
+        time:L('ok','No points or rewards for time played. Winning depends on strategy.'),
+        random:L('ok','Nothing is random.'),
+        spending:L('ok','Free, with no ads or purchases.'),
+        social:L('ok','Two players take turns on the same device. No scores, rankings or sharing.'),
+        repetitive:L('ok','Each game is short, and players think about where to move each turn.'),
+        comeback:L('ok','No streaks, daily rewards or notifications.') },
+    healthy:['strategy','taking turns','playing together','clear ending','no ads or purchases'] },
+  { name:'Element Explorers', match:/element ?explorers?/i, genre:'Science learning game (browser, ages 6–10)', provided:true,
+    summary:'Element Explorers is a free browser learning game for children aged 6 to 10 about all 118 elements of the periodic table. Kids learn and practise in six tabs: a tappable periodic table with fact cards, a Uses tab showing what each element is used for with pictures, Flash Cards marked "I knew it" or "Still learning", a Clue Quiz where a wrong answer reveals the next clue instead of a penalty, a Fill the Letters spelling puzzle with three difficulty settings and hints, and a Sticker Book. Stars are earned only for correct answers, with more stars for using fewer clues or hints, and the first correct answer for each element adds its cartoon element-pet sticker. Every quiz and spelling round has exactly 10 questions and ends with a results screen, and flash card sessions end when the deck is learned.',
+    update:'Description provided by the game\'s creators on 10 Dec 2026. The game has no purchases, ads, accounts, chat, timers, countdowns, daily rewards, login streaks, notifications, leaderboards or competition. Progress is saved only in the browser on that device. It has read-aloud, a mute button, big buttons and a reduced-motion option.',
+    m:{ endless:L('ok','Every quiz and spelling round has exactly 10 questions and ends with a results screen, and flash card sessions end when the deck is learned.'),
+        urgency:L('ok','No timers or countdowns.'),
+        time:L('ok','Stars come only from correct answers, with more stars for using fewer clues or hints. Nothing is earned for time spent playing.'),
+        random:L('ok','Stickers are earned for a specific element by answering it correctly, not given at random.'),
+        spending:L('ok','Free, with no purchases or ads.'),
+        social:L('ok','No accounts, chat, leaderboards or competition with other players.'),
+        repetitive:L('ok','Flash cards stop once the deck is learned, and levels and difficulty settings change the challenge.'),
+        comeback:L('ok','No daily rewards, login streaks or notifications. The 118-sticker book can be completed at the child\'s own pace.') },
+    healthy:['science learning','spelling practice','hints instead of penalties','clear ending','accessibility options'] },
+  /* Not in benchmark_games.csv: checked online */
+  { name:'Eaglercraft', match:/eagl[e]?r?craft/i, genre:'Browser copy of Minecraft (unofficial)',
+    summary:'Eaglercraft is a free, browser-based recreation of older Minecraft versions (1.5.2 and 1.8.8). It runs in a web browser with no download, so it works on Chromebooks and school computers. Like Minecraft, players mine, craft and build in block worlds, alone or by joining servers through a proxy. It is not affiliated with Mojang or Microsoft.',
+    update:'Checked online on 10 Dec 2026: Eaglercraft is unofficial. Since November 2022, Mojang (owned by Microsoft) has filed many copyright takedown notices against copies of it on GitHub and other sites. ReGame SI only rates the game\'s design, but families and schools should know it is not an official Minecraft product. No purchases were found; multiplayer servers are run by other people and may have their own rules.',
+    online:[['GitHub: Eaglercraft','https://github.com/2barz/eaglecraft'],
+            ['Pro Game Guides: What is Eaglercraft','https://progameguides.com/minecraft/what-is-eaglercraft-explained/'],
+            ['TorrentFreak: Mojang targets Eaglercraft repositories','https://torrentfreak.com/mojang-targets-repositories-of-browser-based-minecraft-copy-eaglercraft-230224/']],
+    m:{ endless:L('flag','Like Minecraft, there are no required goals, so a world can be played forever with no natural ending.'),
+        urgency:L('ok','No timers or limited-time events were found.'),
+        time:L('ok','No rewards for time played were found.'),
+        random:L('ok','Worlds are randomly generated, but that is part of exploring, not a random reward.'),
+        spending:L('ok','Free, with no purchases found. It is based on older Minecraft versions without the Marketplace.'),
+        social:L('ok','Players can join multiplayer servers run by other people. No rankings were found, but each server sets its own rules.'),
+        repetitive:L('watch','Players mine resources and craft tools and items, which can become repetitive.'),
+        comeback:L('ok','No streaks or daily rewards were found.') },
+    healthy:['building','crafting','exploration'] },
+  /* Not in benchmark_games.csv yet: notes are not checked against a source */
+  { name:'Roblox', match:/roblox/i, genre:'Platform of user-made games', unverified:true,
+    summary:'Roblox is a platform with millions of games made by users, so the design varies a lot. Many popular experiences share common patterns.',
+    m:{ endless:L('watch','Many experiences have no ending.'),
+        urgency:L('watch','Limited-time events and items are common.'),
+        time:L('watch','Many simulator-style experiences reward time spent collecting.'),
+        random:L('watch','Many popular experiences use random eggs, pets or spins.'),
+        spending:L('flag','Robux buy items, game passes and boosts in many experiences.'),
+        social:L('watch','Avatar items can become a status thing, and many experiences have leaderboards.'),
+        repetitive:L('watch','Simulator-style games often rely on repeated clicking or collecting.'),
+        comeback:L('watch','Many experiences give daily rewards.') },
+    healthy:['creativity','building','cooperation'] },
+  { name:'Tetris', match:/^tetris$/i, genre:'Falling-block puzzle', unverified:true,
+    summary:'Players rotate falling blocks to complete lines, which then disappear. The blocks fall faster as the game goes on.',
+    m:{ endless:L('watch','Classic marathon modes continue until the player loses.'),
+        urgency:L('ok','No limited-time offers or reasons to come back.'),
+        time:L('ok','Scores depend on skill and planning.'),
+        random:L('ok','Blocks arrive in random order, but that is part of the puzzle, not a reward.'),
+        spending:L('ok','Classic versions have no purchases.'),
+        social:L('ok','Mainly single-player.'),
+        repetitive:L('ok','Each game needs fresh thinking and planning.'),
+        comeback:L('ok','No daily streaks in classic versions.') },
+    healthy:['spatial reasoning','planning'] },
+];
+// Fill in: summary from the source, and "ok" for any pattern the source does not describe
+LIBRARY.forEach(g => {
+  if(g.csv && SOURCES[g.csv]) g.summary = SOURCES[g.csv].desc;
+  if(g.insufficient) return;
+  MECHANICS.forEach(x => { if(!g.m[x.id]) g.m[x.id] = L('ok', ''); });
+});
+const quick = document.getElementById('quickPicks');
+[...LIBRARY].sort((x,y) => x.name.localeCompare(y.name)).forEach(g => {
+  const b = document.createElement('button'); b.className = 'btn small'; b.textContent = g.name; b.style.margin = '3px';
+  b.onclick = () => { document.getElementById('gname').value = g.name; analyze(); document.getElementById('analysisOut').scrollIntoView({behavior:'smooth'}); };
+  quick.appendChild(b);
+});
+document.getElementById('libCount').textContent = LIBRARY.length;
+document.getElementById('clearAnalyze').addEventListener('click', () => {
+  document.getElementById('gname').value=''; document.getElementById('gdesc').value='';
+  document.getElementById('analysisOut').innerHTML='';
+});
+/* ---------------- Search-as-you-type game list ---------------- */
+{
+  const input = document.getElementById('gname');
+  const list = document.getElementById('acList');
+  const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  let items = [], active = -1;
+  function matches(q){
+    const nq = norm(q); if(!nq) return [];
+    const scored = [];
+    LIBRARY.forEach(g => {
+      const n = norm(g.name);
+      let rank = -1;
+      if(n.startsWith(nq)) rank = 0;
+      else if((' ' + n).includes(' ' + nq)) rank = 1;
+      else if(n.includes(nq) || n.replace(/ /g,'').includes(nq.replace(/ /g,''))) rank = 2;
+      else if(g.match.test(q)) rank = 3;
+      if(rank >= 0) scored.push([rank, g]);
+    });
+    return scored.sort((a,b) => a[0]-b[0] || a[1].name.localeCompare(b[1].name)).map(x => x[1]).slice(0, 8);
+  }
+  function highlight(name, q){
+    const i = norm(name).indexOf(norm(q));
+    if(i < 0 || norm(name).length !== name.length) return esc(name);
+    return esc(name.slice(0,i)) + '<mark>' + esc(name.slice(i, i + norm(q).length)) + '</mark>' + esc(name.slice(i + norm(q).length));
+  }
+  function close(){ list.hidden = true; input.setAttribute('aria-expanded','false'); active = -1; }
+  function render(){
+    const q = input.value;
+    items = matches(q);
+    if(!q.trim()){ close(); return; }
+    list.innerHTML = items.length
+      ? items.map((g,i) => `<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===active}"><span>${highlight(g.name, q)}</span><span class="g">${g.insufficient ? 'not enough info' : esc(g.genre || '')}</span></li>`).join('')
+      : `<li class="empty-row">No game in the library matches “${esc(q)}”. You can still analyze it by adding a description below.</li>`;
+    list.hidden = false; input.setAttribute('aria-expanded','true');
+    if(active >= 0) input.setAttribute('aria-activedescendant','ac'+active); else input.removeAttribute('aria-activedescendant');
+  }
+  function pick(i){
+    const g = items[i]; if(!g) return;
+    input.value = g.name; close(); analyze();
+  }
+  input.addEventListener('input', () => { active = -1; render(); });
+  input.addEventListener('focus', () => { if(input.value.trim()) render(); });
+  input.addEventListener('keydown', e => {
+    const open = !list.hidden && items.length;
+    if(e.key === 'ArrowDown'){ e.preventDefault(); if(list.hidden) render(); if(items.length){ active = (active + 1) % items.length; render(); document.getElementById('ac'+active)?.scrollIntoView({block:'nearest'}); } }
+    else if(e.key === 'ArrowUp'){ e.preventDefault(); if(open){ active = active <= 0 ? items.length - 1 : active - 1; render(); document.getElementById('ac'+active)?.scrollIntoView({block:'nearest'}); } }
+    else if(e.key === 'Enter'){ e.preventDefault(); if(open && active >= 0) pick(active); else if(open && items.length === 1) pick(0); else { close(); analyze(); } }
+    else if(e.key === 'Escape'){ close(); }
+  });
+  list.addEventListener('mousedown', e => e.preventDefault());
+  list.addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if(li) pick(+li.dataset.i); });
+  input.addEventListener('blur', close);
+}
+
+/* ---------------- Status ---------------- */
+document.getElementById('aiStatus').textContent = `ReGame SI knows ${LIBRARY.length} games built in. Nothing is looked up online.`;
+
+/* ---------------- Analysis ---------------- */
+let lastAnalysis = null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function fromDescription(raw){
+  const text = esc(raw);
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  const m = {};
+  MECHANICS.forEach(x => {
+    const hits = sentences.filter(s => new RegExp(x.re.source,'i').test(s));
+    m[x.id] = { level: hits.length >= 2 ? 'flag' : hits.length === 1 ? 'watch' : 'ok',
+                note: hits.length ? 'From your description: “' + raw.split(/(?<=[.!?])\s+/).filter(s => x.re.test(s)).slice(0,2).join(' ') + '”' : '' };
+  });
+  const healthy = [...new Set((raw.match(new RegExp(HEALTHY.source,'gi')) || []).map(s => s.toLowerCase()))];
+  return { name:'', genre:'', summary:'', m, healthy };
+}
+
+function analyze(){
+  const input = document.getElementById('gname').value.trim();
+  const extra = document.getElementById('gdesc').value.trim();
+  const out = document.getElementById('analysisOut');
+  if(!input){ out.innerHTML = '<div class="card empty">Type a game name first.</div>'; return; }
+  let info = null, source = '';
+  if(!info){
+    const lib = LIBRARY.find(g => g.match.test(input));
+    if(lib && lib.insufficient){ renderInsufficient(lib); return; }
+    if(lib){ info = { name:lib.name, genre:lib.genre, summary:lib.summary, m:lib.m, healthy:lib.healthy, facts: factsHtml(lib) + (lib.update ? `<p class=\"small\" style=\"margin:8px 0 0\"><b>Update:</b> ${esc(lib.update)}</p>` : '') }; source = sourceHtml(lib); }
+  }
+  if(!info && extra){ info = fromDescription(extra); source = 'From the description you added.'; }
+  if(!info){
+    out.innerHTML = `<div class="card empty">ReGame SI doesn't know <b>${esc(input)}</b> yet. Open “Add a description” above, write a few sentences about how it works, and analyze again.</div>`;
+    return;
+  }
+  const results = MECHANICS.map(x => ({ ...x, level: info.m[x.id].level, note: info.m[x.id].note }));
+  const flags = results.filter(r => r.level === 'flag').length;
+  const watches = results.filter(r => r.level === 'watch').length;
+  let score = 100 - flags * 14 - watches * 6 + Math.min(info.healthy.length, 5) * 3;
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  lastAnalysis = { facts: info.facts || '', name: info.name || input, genre: info.genre, summary: info.summary, results, score, uniqueHealthy: info.healthy, source };
+  renderAnalysis();
+  renderRedesign();
+}
+function sourceHtml(lib){
+  const S = lib.csv && SOURCES[lib.csv];
+  if(!S){
+    if(lib.provided) return 'Not in the benchmark file. Description provided by the game\'s creators; ReGame SI has not checked it against the game itself.';
+    if(lib.online) return `Not in the benchmark file. Checked online: ${lib.online.map(([t,u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(', ')}.`;
+    return 'ReGame SI built-in library. <b>This entry has not been checked against a source yet.</b>';
+  }
+  const links = S.urls.map(u => /^https:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\/(www\.|en\.)?/,'').slice(0,60))}</a>` : esc(u)).join(', ');
+  return `Description paraphrased from ${links} (retrieved ${esc(S.retrieved)}), benchmark entry ${esc(lib.csv)}.`
+    + (S.notes ? ` <i>Source note: ${esc(S.notes)}</i>` : '')
+    + (lib.thin ? ' <b>The source has very little detail about this game\'s design, so this result may be incomplete.</b>' : '')
+    + (lib.online ? ` Also checked online: ${lib.online.map(([t,u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(', ')}.` : '');
+}
+function factsHtml(lib){
+  const S = lib.csv && SOURCES[lib.csv]; if(!S) return '';
+  const f = [['Developer',S.dev],['Released',S.year],['Platforms',S.platform],['Price',S.price],['In-app purchases',S.iap],['Multiplayer',S.mp]]
+    .filter(([k,v]) => v && !/^unknown$/i.test(v));
+  return f.length ? `<p class="small muted" style="margin:8px 0 0">${f.map(([k,v]) => `<b>${k}:</b> ${esc(v)}`).join(' · ')}</p>` : '';
+}
+function renderInsufficient(lib){
+  lastAnalysis = null;
+  document.getElementById('analysisOut').innerHTML = `<div class="card">
+    <div class="score"><div class="dial" style="background:var(--surface-2);color:var(--muted);border:6px solid var(--line);font-size:22px">?</div>
+      <div style="flex:1 1 300px"><h2 style="margin:0">${esc(lib.name)}: Not enough information</h2>
+      <p class="muted" style="margin:4px 0">ReGame SI won't guess. The source only gives a one-line description, which isn't enough to rate the 8 patterns.</p></div></div>
+    <p style="margin-top:14px">${esc(lib.summary || '')}</p>
+    <p class="notice"><b>Source:</b> ${sourceHtml(lib)} To rate this game, open "Add a description" above, write how rewards, levels, purchases and daily features work, and analyze again.</p>
+  </div>`;
+  document.getElementById('redesignOut').innerHTML = '<div class="card empty">There isn\'t enough information about this game to suggest a redesign yet.</div>';
+}
+function scoreColor(s){ return s >= 75 ? ['var(--good)','var(--good-bg)'] : s >= 45 ? ['var(--warn)','var(--warn-bg)'] : ['var(--bad)','var(--bad-bg)']; }
+function breakdownHtml(results, healthy, score){
+  const pts = {flag:14, watch:6};
+  const neg = results.filter(r => r.level !== 'ok').sort((a,b) => pts[b.level]-pts[a.level]);
+  const counted = healthy.slice(0,5), extra = healthy.slice(5);
+  const minus = neg.reduce((t,r) => t + pts[r.level], 0), plus = counted.length * 3;
+  const raw = 100 - minus + plus;
+  const negList = neg.length ? `<ul>${neg.map(r => `<li><span><b>${r.name}</b> <span class="small muted">(${r.level === 'flag' ? 'Found' : 'Possible'})</span>${r.note ? `<br><span class="small">${esc(r.note)}</span>` : ''}</span><span class="pts">−${pts[r.level]}</span></li>`).join('')}</ul>`
+    : '<p class="none" style="margin:0">Nothing. None of the 8 patterns were found.</p>';
+  const posList = counted.length ? `<ul>${counted.map(h => `<li><span>${esc(h)}</span><span class="pts">+3</span></li>`).join('')}</ul>`
+      + (extra.length ? `<p class="small muted" style="margin:6px 0 0">Also: ${extra.map(esc).join(', ')} (only 5 features count, so these add nothing).</p>` : '')
+    : '<p class="none" style="margin:0">No healthy features were found.</p>';
+  let note = '';
+  if(raw > 100) note = ` = ${raw}, but the highest score is 100`;
+  else if(raw < 0) note = ` = ${raw}, but the lowest score is 0`;
+  return `<div class="bd">
+      <div class="neg"><h3>What lowered the score (−${minus})</h3>${negList}</div>
+      <div class="pos"><h3>What raised the score (+${plus})</h3>${posList}</div>
+    </div>
+    <div class="math">Start at <b>100</b> − ${minus} for patterns + ${plus} for healthy features${note} → <b>${score}</b>. <span class="muted small">Found = −14, Possible = −6, each healthy feature = +3 (up to 5).</span></div>`;
+}
+function renderAnalysis(){
+  const { name, genre, summary, results, score, uniqueHealthy, source } = lastAnalysis;
+  const [fg,bg] = scoreColor(score);
+  const flagged = results.filter(r => r.level !== 'ok');
+  const label = score >= 75 ? 'Mostly healthy design' : score >= 45 ? 'Some patterns to improve' : 'Many patterns to redesign';
+  const order = {flag:0, watch:1, ok:2};
+  const cards = [...results].sort((a,b) => order[a.level]-order[b.level]).map(r => {
+    const tag = r.level === 'flag' ? 'Found' : r.level === 'watch' ? 'Possible' : 'Not detected';
+    return `<div class="finding ${r.level}"><div class="tag">${tag}</div><h3>${r.name}</h3>
+      ${(r.note || r.level === 'ok') ? `<p class="small" style="margin:0 0 4px"><b>In this game:</b> ${esc(r.note || 'Not described in the source.')}</p>` : ''}
+      ${r.level !== 'ok' ? `<p class="small muted" style="margin:0">Why it matters: ${r.why}</p>` : ''}</div>`;
+  }).join('');
+  document.getElementById('analysisOut').innerHTML = `
+    <div class="card">
+      <div class="score">
+        <div class="dial" style="background:${bg};color:${fg};border:6px solid ${fg}">${score}</div>
+        <div style="flex:1 1 300px"><h2 style="margin:0">${esc(name)}: ${label}</h2>
+          <p class="muted" style="margin:4px 0">${genre ? esc(genre) + ' · ' : ''}Healthy Design Score (0–100). ${flagged.length} of ${results.length} mechanics flagged.</p>
+          ${uniqueHealthy.length ? `<div class="small">Healthy features: ${uniqueHealthy.map(h=>`<span class="chip">${esc(h)}</span>`).join('')}</div>` : ''}
+        </div>
+      </div>
+      ${breakdownHtml(results, uniqueHealthy, score)}
+      ${summary ? `<p style="margin-top:14px">${esc(summary)}</p>` : ''}${lastAnalysis.facts || ''}
+      ${cards}
+      <p class="notice"><b>Source:</b> ${source} Games change with updates, so a person should check these results. This is a review of game design features. It is not a judgment about any player and not a medical or clinical assessment.</p>
+      <div class="row">${flagged.length ? '<button class="btn primary" id="goRedesign">See healthier redesign →</button>' : '<button class="btn primary" id="goLearn">This design looks healthy. Try the Learning Engine →</button>'}</div>
+    </div>`;
+  const gr = document.getElementById('goRedesign'); if(gr) gr.onclick = () => showTab('redesign');
+  const gl = document.getElementById('goLearn'); if(gl) gl.onclick = () => showTab('learn');
+}
+document.getElementById('runAnalyze').addEventListener('click', analyze);
+
+/* ---------------- Redesign Engine ---------------- */
+function renderRedesign(){
+  const out = document.getElementById('redesignOut');
+  if(!lastAnalysis){ return; }
+  const { name, results } = lastAnalysis;
+  const flagged = results.filter(r => r.level !== 'ok');
+  const g = esc(name);
+  if(!flagged.length){
+    out.innerHTML = `<div class="card"><h2>${g} already follows healthy design</h2><p class="muted">No mechanics were flagged. The Learning Engine can still add reasoning and real-life skill challenges.</p><button class="btn primary" onclick="showTab('learn')">Open the Learning Engine →</button></div>`;
+    return;
+  }
+  const maps = flagged.map(r => `
+    <div class="map"><div class="from"><div class="small muted">Conventional design</div><b>${r.name}</b></div>
+      <div class="arrow">→</div>
+      <div class="to"><div class="small muted">ReGame SI redesign</div><b>${r.redesign.to}</b>
+      <ul class="tight small">${r.redesign.rules(g).map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`).join('');
+  const newName = g.replace(/infinity|daily|forever|rush/gi,'').trim() || g;
+  out.innerHTML = `
+    <div class="card">
+      <h2>SI Game-Redesign Engine</h2>
+      <p class="muted">Each flagged mechanic in <b>${g}</b> gets a healthier replacement. The goal is to keep the fun and remove the pressure.</p>
+      ${maps}
+    </div>
+    <div class="card">
+      <h3>Redesigned concept: “${newName} Quest”</h3>
+      <ul class="tight">
+        <li><b>Goal:</b> Finish a story in short chapters. Every mission has a clear ending.</li>
+        <li><b>How you progress:</b> By solving reasoning, science and planning challenges. Grinding doesn't move you forward.</li>
+        <li><b>Rewards:</b> Skill badges that are visible up front. Nothing random, nothing to buy.</li>
+        <li><b>Pacing:</b> Self-paced, with no timers or streaks. A "great place to stop" screen after each mission.</li>
+        <li><b>Social:</b> Optional co-op missions where teammates share resources and roles.</li>
+        <li><b>Learning:</b> Hints instead of answers, and difficulty that adapts to what the player has shown they know.</li>
+      </ul>
+      <p class="notice">Commercial games are never changed. This prototype creates redesigned concepts and playable versions only from our own original game materials.</p>
+      <button class="btn primary" onclick="showTab('learn')">Play a redesigned game →</button>
+    </div>`;
+}
+
+/* ---------------- Learning Engine: Eco Town Rescue ---------------- */
+// Question banks by difficulty level 0..2. Each: q, choices, answer index, hints[], explain
+const BANK = {
+  science: [
+    [ {q:'A town river is full of plastic bottles. What is the BEST first step?', c:['Throw more trash in','Pick up the trash and add recycling bins','Paint the river blue','Ignore it'], a:1,
+       h:['Think about what stops the problem from getting worse.','Which choice removes trash AND helps in the future?'], x:'Cleaning up and adding bins removes the trash and stops more from piling up.'},
+      {q:'Which of these do plants need to grow?', c:['Sunlight and water','Plastic','Candy','Loud music'], a:0,
+       h:['Think about what you give a plant at home.','One is light from the sky, one comes from rain.'], x:'Plants use sunlight and water (and air) to make their food.'} ],
+    [ {q:'Fish in the river are struggling because the water has very little oxygen. What could help?', c:['Plant water plants and keep the water moving','Add more trash','Make the water warmer','Remove all the plants'], a:0,
+       h:['Living things in the water can make oxygen.','Which choice adds something that makes oxygen?'], x:'Water plants release oxygen, and moving water mixes in more air.'},
+      {q:'Why do trees near a river help keep it clean?', c:['Their roots hold soil so it doesn\'t wash in','They scare away fish','They make the water salty','They don\'t help'], a:0,
+       h:['What happens to dirt during a big rain?','Think about what roots do underground.'], x:'Roots hold soil in place, so less mud washes into the river.'} ],
+    [ {q:'Fertilizer from farms washes into a lake and causes huge algae growth. Why is that a problem for fish?', c:['When the algae die and decay, it uses up oxygen','Algae make the water too cold','Fish are allergic to green','Algae add too much oxygen'], a:0,
+       h:['Think about what happens when lots of algae die.','Decomposers break down dead algae. What do they use up while doing it?'], x:'Bacteria that break down dead algae use up oxygen, and fish need that oxygen.'},
+      {q:'Which change would MOST reduce runoff pollution in a town?', c:['Add rain gardens and grassy strips','Pave every surface','Wash cars in the street','Remove trees'], a:0,
+       h:['Runoff is rain that can\'t soak into the ground.','Which choice lets more water soak in?'], x:'Rain gardens and grass soak up water and filter pollutants before they reach rivers.'} ],
+  ],
+  team: [
+    [ {q:'Storm coming! Ava is strong, Ben is good with maps, Cam is calm and kind. Who should comfort the little kids?', c:['Ava','Ben','Cam'], a:2,
+       h:['Who is described as calm and kind?','Match each person\'s strength to the job.'], x:'Cam\'s calm, kind nature makes Cam best for comforting others.'},
+      {q:'Two teammates both want to lead. What is a fair solution?', c:['Yell louder','Take turns or split the jobs','Quit the team','Let nobody lead'], a:1,
+       h:['How can BOTH people get a chance?','Think about sharing.'], x:'Taking turns or splitting the work lets everyone contribute.'} ],
+    [ {q:'Jobs: carry sandbags, plan the evacuation route, check on neighbors. Ava is strong, Ben reads maps, Cam is a great listener. Which plan fits best?', c:['Ava–sandbags, Ben–route, Cam–neighbors','Ava–route, Ben–neighbors, Cam–sandbags','Everyone carries sandbags'], a:0,
+       h:['Start with the clearest match: who reads maps?','Then: who is strong? The last job goes to the last person.'], x:'Each teammate gets the job that matches their strength, so the team works best.'},
+      {q:'Your team made a mistake and the sandbag wall leaked. What should a good leader do first?', c:['Blame someone','Calmly ask the team what went wrong and fix it together','Give up','Pretend it didn\'t happen'], a:1,
+       h:['Good leaders focus on solutions.','Which choice gets the team working together again?'], x:'A good leader stays calm, listens, and leads the team toward a fix.'} ],
+    [ {q:'Three volunteers, three shifts (morning, noon, night). Dee can\'t do night. Eli only does noon. Who does night?', c:['Dee','Eli','Fay'], a:2,
+       h:['Eli is locked into noon. Which shifts are left?','Dee can\'t take night, so who must?'], x:'Eli takes noon, Dee can\'t do night, so Fay does night and Dee does morning.'},
+      {q:'Half the team wants to build a wall; half wants to move supplies uphill. Time allows one. What\'s the BEST way to decide?', c:['Flip a coin','Compare which choice protects the most people, then vote','The loudest side wins','Do nothing'], a:1,
+       h:['A good decision uses reasons, not luck.','Which choice weighs the results first?'], x:'Comparing outcomes and then voting is a fair, reasoned decision.'} ],
+  ],
+};
+const SHOP = [
+  {id:'trees', name:'Shade trees', cost:20, tags:['shade','nature'], icon:'🌳'},
+  {id:'play', name:'Playground', cost:35, tags:['fun'], icon:'🛝'},
+  {id:'bench', name:'Benches', cost:10, tags:['seating'], icon:'🪑'},
+  {id:'light', name:'Solar lights', cost:25, tags:['safety','energy'], icon:'💡'},
+  {id:'bins', name:'Recycling bins', cost:10, tags:['clean'], icon:'♻️'},
+  {id:'fountain', name:'Fancy fountain', cost:45, tags:['decor'], icon:'⛲'},
+  {id:'garden', name:'Fruit tree garden', cost:20, tags:['food','shade'], icon:'🍎'},
+];
+const BUDGETS = [ {money:80, need:['shade','safety','clean']}, {money:90, need:['shade','safety','clean','fun']}, {money:100, need:['shade','safety','clean','fun','food']} ];
+const NEED_LABEL = {shade:'shade', safety:'safety at night', clean:'keeping it clean', fun:'something fun for kids', food:'growing food'};
+
+const MISSIONS = [
+  {id:'science', title:'Mission 1: Clean the River', skill:'Science and problem-solving', icon:'🔬', type:'quiz', bank:'science'},
+  {id:'budget',  title:'Mission 2: Rebuild the Park', skill:'Money skills and planning', icon:'💰', type:'budget'},
+  {id:'team',    title:'Mission 3: Storm Ready Team', skill:'Leadership, teamwork and logic', icon:'🤝', type:'quiz', bank:'team'},
+];
+const BADGES = {
+  science:{name:'Science Sleuth', icon:'🔬'}, budget:{name:'Budget Boss', icon:'💰'}, team:{name:'Team Leader', icon:'🤝'},
+  nohint:{name:'Independent Thinker', icon:'🧠'}, reason:{name:'Clear Explainer', icon:'💬'},
+};
+
+let G = null;
+const gameEl = document.getElementById('game');
+document.getElementById('startGame').addEventListener('click', () => {
+  const lvl = +document.getElementById('age').value;
+  G = { level:lvl, done:{}, badges:new Set(), hintsTotal:0, missionHints:0, step:0, cur:null, sel:new Set(), startedAt:Date.now() };
+  document.getElementById('setup').style.display = 'none';
+  renderMap();
+});
+
+function badgeHtml(){ return [...G.badges].map(b=>`<span class="badge">${BADGES[b].icon} ${BADGES[b].name}</span>`).join('') || '<span class="muted small">No badges yet: finish a mission to earn your first.</span>'; }
+const LEVEL_NAME = ['Explorer','Builder','Expert'];
+
+function renderMap(){
+  const all = MISSIONS.every(m => G.done[m.id]);
+  if(all) return renderEnd();
+  gameEl.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">Eco Town needs your help!</h3><span class="chip">Challenge level: ${LEVEL_NAME[G.level]}</span></div>
+    <p class="muted small">Pick any mission. Each one takes about 5 minutes and has a clear ending.</p>
+    <div class="missions">${MISSIONS.map(m=>`
+      <div class="mission ${G.done[m.id]?'done':''}"><div style="font-size:28px">${m.icon}</div><b>${m.title}</b>
+      <div class="skill">${m.skill}</div>
+      <div style="margin-top:10px">${G.done[m.id] ? '<span class="badge">✓ Complete</span>' : `<button class="btn primary small" data-m="${m.id}">Start</button>`}</div></div>`).join('')}
+    </div>
+    <h3 style="margin-top:18px">Your skill badges</h3><div>${badgeHtml()}</div>
+  </div>`;
+  gameEl.querySelectorAll('[data-m]').forEach(b => b.onclick = () => startMission(b.dataset.m));
+}
+
+function startMission(id){
+  const m = MISSIONS.find(x=>x.id===id);
+  G.cur = m; G.step = 0; G.missionHints = 0; G.sel = new Set();
+  if(m.type === 'quiz'){
+    // pick 2 questions from current level + 1 reasoning question
+    const pool = BANK[m.bank][G.level];
+    G.qs = pool.map(q => ({...q}));
+    renderQuiz();
+  } else renderBudget();
+}
+
+function renderQuiz(){
+  const m = G.cur;
+  const total = G.qs.length + 1;
+  if(G.step >= G.qs.length) return renderReason();
+  const q = G.qs[G.step];
+  q.tries = q.tries || 0; q.hintsShown = q.hintsShown || 0;
+  gameEl.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><b>${m.icon} ${m.title}</b><span class="chip">${LEVEL_NAME[G.level]}</span></div>
+    <div class="progress">${Array.from({length:total},(_,i)=>`<i class="${i<=G.step?'on':''}"></i>`).join('')}</div>
+    <h3>${q.q}</h3>
+    <div class="choices">${q.c.map((c,i)=>`<button class="choice" data-i="${i}">${c}</button>`).join('')}</div>
+    <div id="hintBox"></div><div id="fb"></div>
+    <div class="row"><button class="btn small" id="hintBtn">💡 Get a hint</button><span class="muted small">Take your time. There is no timer.</span></div>
+  </div>`;
+  const hintBox = document.getElementById('hintBox');
+  const showHints = () => hintBox.innerHTML = q.h.slice(0,q.hintsShown).map((h,i)=>`<div class="hint"><b>Hint ${i+1}:</b> ${h}</div>`).join('');
+  showHints();
+  document.getElementById('hintBtn').onclick = () => {
+    if(q.hintsShown < q.h.length){ q.hintsShown++; G.missionHints++; G.hintsTotal++; showHints(); }
+    if(q.hintsShown >= q.h.length) document.getElementById('hintBtn').disabled = true;
+  };
+  gameEl.querySelectorAll('.choice').forEach(btn => btn.onclick = () => {
+    const i = +btn.dataset.i;
+    if(btn.classList.contains('wrong')) return;
+    q.tries++;
+    if(i === q.a){
+      btn.classList.add('right');
+      gameEl.querySelectorAll('.choice').forEach(b => b.disabled = true);
+      document.getElementById('hintBtn').disabled = true;
+      const praise = q.tries === 1 && q.hintsShown === 0 ? 'Got it on your own!' : 'You worked it out!';
+      document.getElementById('fb').innerHTML = `<div class="feedback"><b>${praise}</b> ${q.x}</div>
+        <button class="btn primary" id="next">Next →</button>`;
+      document.getElementById('next').onclick = () => { G.step++; renderQuiz(); };
+    } else {
+      btn.classList.add('wrong');
+      // auto-offer next hint rather than revealing the answer
+      if(q.hintsShown < q.h.length){ q.hintsShown++; G.missionHints++; G.hintsTotal++; showHints(); }
+      document.getElementById('fb').innerHTML = `<div class="hint">Not quite. That's okay: mistakes help us learn. Read the hint and try again.</div>`;
+    }
+  });
+}
+
+const REASONS = {
+  science:{ q:'Explain your thinking: why is it better to stop pollution at its source than to clean it up later?', keys:/prevent|stop|before|source|cheaper|less|future|again|keep|protect|cause/i },
+  team:{ q:'Explain your thinking: why does matching jobs to each person\'s strengths help a team?', keys:/strength|good at|best|faster|better|skill|work together|everyone|fair|each/i },
+  budget:{ q:'Explain your thinking: why did you choose those items for the park?', keys:/need|budget|money|afford|safe|shade|clean|kids|fun|food|cost|save|left/i },
+};
+function renderReason(){
+  const m = G.cur; const r = REASONS[m.id];
+  const total = (G.qs ? G.qs.length : 1) + 1;
+  gameEl.innerHTML = `<div class="card">
+    <b>${m.icon} ${m.title}</b>
+    <div class="progress">${Array.from({length:total},()=>`<i class="on"></i>`).join('')}</div>
+    <h3>${r.q}</h3>
+    <p class="muted small">There's no single right answer. Use one or two sentences. Your words stay on this page.</p>
+    <textarea id="why" style="min-height:90px" placeholder="I think..."></textarea>
+    <div id="fb"></div>
+    <div class="row"><button class="btn primary" id="submitWhy">Finish mission</button></div>
+  </div>`;
+  document.getElementById('submitWhy').onclick = () => {
+    const t = document.getElementById('why').value.trim();
+    if(t.split(/\s+/).filter(Boolean).length < 4){
+      document.getElementById('fb').innerHTML = '<div class="hint">Try writing a little more. Use "because..." to explain your idea.</div>'; return;
+    }
+    if(r.keys.test(t) || /because|so that|since/i.test(t)) G.badges.add('reason');
+    completeMission();
+  };
+}
+
+function renderBudget(){
+  const b = BUDGETS[G.level];
+  const spent = [...G.sel].reduce((s,id)=>s+SHOP.find(x=>x.id===id).cost,0);
+  const left = b.money - spent;
+  const covered = new Set([...G.sel].flatMap(id=>SHOP.find(x=>x.id===id).tags));
+  gameEl.innerHTML = `<div class="card">
+    <b>💰 Mission 2: Rebuild the Park</b>
+    <p>The town council gives you <b>$${b.money}</b>. Neighbors asked for: ${b.need.map(n=>`<span class="chip">${covered.has(n)?'✓ ':''}${NEED_LABEL[n]}</span>`).join('')}</p>
+    <p class="muted small">Tap items to add or remove them. Can you cover every need and stay within budget? Money left over goes to the town's savings.</p>
+    <div class="shop">${SHOP.map(it=>`<button class="item ${G.sel.has(it.id)?'on':''}" data-id="${it.id}"><div style="font-size:24px">${it.icon}</div><b>${it.name}</b><div class="small muted">$${it.cost} · ${it.tags.map(t=>NEED_LABEL[t]||t).join(', ')}</div></button>`).join('')}</div>
+    <div class="row" style="justify-content:space-between"><span class="budget" style="color:${left<0?'var(--bad)':'var(--ink)'}">Spent $${spent} · Left $${left}</span>
+      <span><button class="btn small" id="hintBtn">💡 Hint</button> <button class="btn primary" id="check">Check my plan</button></span></div>
+    <div id="hintBox"></div><div id="fb"></div>
+  </div>`;
+  gameEl.querySelectorAll('.item').forEach(el => el.onclick = () => { const id=el.dataset.id; G.sel.has(id)?G.sel.delete(id):G.sel.add(id); renderBudget(); });
+  const hints = ['Start with the needs list. Which item covers each need?','Some items cover two needs at once (look at their tags).','The fancy fountain is pretty, but does it meet any need on the list?','Needs come first. Pick the one item that covers each need, then check the total.'];
+  G.bHints = G.bHints || 0;
+  const showHints = () => document.getElementById('hintBox').innerHTML = hints.slice(0,G.bHints).map((h,i)=>`<div class="hint"><b>Hint ${i+1}:</b> ${h}</div>`).join('');
+  showHints();
+  document.getElementById('hintBtn').onclick = () => { if(G.bHints<hints.length){G.bHints++;G.missionHints++;G.hintsTotal++;showHints();} };
+  document.getElementById('check').onclick = () => {
+    const missing = b.need.filter(n=>!covered.has(n));
+    const fb = document.getElementById('fb');
+    if(left < 0){ fb.innerHTML = `<div class="hint">You're $${-left} over budget. Which item could you remove or swap for a cheaper one?</div>`; return; }
+    if(missing.length){ fb.innerHTML = `<div class="hint">Still missing: ${missing.map(n=>NEED_LABEL[n]).join(', ')}. You have $${left} left. Can anything cover it?</div>`; return; }
+    fb.innerHTML = `<div class="feedback"><b>Great plan!</b> Every need is covered and you saved <b>$${left}</b> for the town. Smart budgeting means paying for needs first and wants second.</div>
+      <button class="btn primary" id="next">Next →</button>`;
+    document.getElementById('next').onclick = () => { G.qs = null; renderReason(); };
+  };
+}
+
+function completeMission(){
+  const m = G.cur;
+  G.done[m.id] = true;
+  G.badges.add(m.id);
+  if(G.missionHints === 0) G.badges.add('nohint');
+  // adaptive difficulty: few hints → level up; many hints → level down
+  let change = '';
+  if(G.missionHints === 0 && G.level < 2){ G.level++; change = `You solved it without hints, so the next mission will be a bit more challenging (<b>${LEVEL_NAME[G.level]}</b>).`; }
+  else if(G.missionHints >= 4 && G.level > 0){ G.level--; change = `Next mission will be set to <b>${LEVEL_NAME[G.level]}</b> so you can build confidence.`; }
+  G.bHints = 0;
+  const remaining = MISSIONS.filter(x=>!G.done[x.id]).length;
+  if(!remaining) return renderEnd();
+  const breaks = ['Stand up and stretch for a minute 🙆','Get a glass of water 💧','Look out a window at something far away 🌤️','Tell someone what you just learned 💬'];
+  gameEl.innerHTML = `<div class="card stop">
+    <div class="big">🎉</div>
+    <h2>Mission complete!</h2>
+    <p>You earned: <span class="badge">${BADGES[m.id].icon} ${BADGES[m.id].name}</span></p>
+    ${change ? `<p class="small">${change}</p>` : ''}
+    <div class="notice" style="max-width:520px;margin:16px auto"><b>This is a great place to stop.</b> Your progress is here whenever you want to continue: no streaks, no timers. Break idea: ${breaks[Math.floor(Math.random()*breaks.length)]}</div>
+    <div class="row" style="justify-content:center"><button class="btn primary" id="cont">Continue to missions (${remaining} left)</button><button class="btn" id="stopHere">I'm done for now</button></div>
+  </div>`;
+  document.getElementById('cont').onclick = renderMap;
+  document.getElementById('stopHere').onclick = () => {
+    gameEl.innerHTML = `<div class="card stop"><div class="big">👋</div><h2>See you next time!</h2><p class="muted">Nice work today. Your badges so far:</p><div>${badgeHtml()}</div>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="resume">Resume</button></div></div>`;
+    document.getElementById('resume').onclick = renderMap;
+  };
+}
+
+function renderEnd(){
+  gameEl.innerHTML = `<div class="card stop">
+    <div class="big">🏆</div>
+    <h2>Eco Town is saved, and the game is complete!</h2>
+    <p class="muted">You cleaned the river, rebuilt the park within budget, and led the storm team.</p>
+    <div>${badgeHtml()}</div>
+    <div class="notice" style="max-width:560px;margin:18px auto"><b>The End.</b> This game has a real finish line. Why not try something offline: plant a seed, plan a pretend budget for a family picnic, or teach a friend one thing you learned.</div>
+    <button class="btn" id="again">Play again from the start</button>
+  </div>`;
+  document.getElementById('again').onclick = () => { G=null; gameEl.innerHTML=''; document.getElementById('setup').style.display=''; };
+}
+</script>
+</body>
+</html>
